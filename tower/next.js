@@ -26,12 +26,12 @@ const BIG = !LITE && Math.max(screen.width, screen.height) * (devicePixelRatio |
 let TIERS = LITE ? ['-m', ''] : ['', '-m'];
 const flyTiers = () => usesP() ? ['-p', '-m', ''] : TIERS, TIEROF = {};
 /* Flight clips are fetched whole in the background, so a flight never stalls half way. */
-const CLIPS = {}, CTRL = {}, DG = { clips: [] };
+const CLIPS = {}, CTRL = {}, DG = { clips: [] }; let MBPS = 0;
 const fetchClip = url => CLIPS[url] || (CLIPS[url] = (t0 => { const ac = self.AbortController ? new AbortController() : null; CTRL[url] = ac;
   return fetch(url, ac ? { signal: ac.signal } : undefined).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { delete CTRL[url];
     const ms = performance.now() - t0, mbps = b.size * 8 / 1e6 / Math.max(.05, ms / 1000);
     DG.clips.push(`${url.split('/').pop()} ${(b.size / 1e6).toFixed(1)}MB ${Math.round(ms)}ms`); if (DG.clips.length > 9) DG.clips.shift();
-    if (mbps < 12 && TIERS[0] !== '-m') TIERS = ['-m', ''];        // slow connection: lighter wide clips from here on
+    MBPS = mbps; if (mbps < 12 && TIERS[0] !== '-m') TIERS = ['-m', ''];        // slow connection: lighter wide clips from here on
     return URL.createObjectURL(b); }).catch(() => { delete CTRL[url]; if (ac && ac.signal.aborted) { delete CLIPS[url]; return 0; } return null; }); })(performance.now()));
 /* a flight the visitor has moved away from stops arriving, so the line is free for the one they are looking at now (0 = stopped, null = could not be fetched) */
 const dropClip = name => { for (const u in CTRL) if (u.indexOf(name + '-') === 0 || u === name + '.mp4') { const a = CTRL[u]; if (a) a.abort(); } };
@@ -185,6 +185,18 @@ function enter(f) {
   const r = res(f); if (!r) return;
   S.level = f; if (!S.log.entered.includes(f)) S.log.entered.push(f); save();
   S.panC = null; setHome(f); fillRes(); buzz(12); go('res');
+}
+/* While the visitor looks at the tower, the flight into every floor comes down in the background, one at a time and only while nothing else is arriving,
+   so choosing a floor flies in at once. A phone, or a slow or data-saving connection, gets only the penthouse flight ahead of time. */
+let bgOn = false;
+async function prefetchFlights() {
+  if (bgOn || REDUCED) return; bgOn = true;
+  const c = navigator.connection, saving = !!(c && c.saveData), bands = P.flights.bands.map(b => b.clip), ph = (P.flights.bands.find(b => b.home) || {}).clip;
+  const free = async () => { while (Object.keys(CTRL).length || S.busy || S.modal || S.screen === 'res') await wait(350); };      // never alongside another download, a flight, or a home being looked at
+  await free(); await wait(600);
+  if (saving || (MBPS && MBPS < 8)) return;
+  const list = (TOUCH || (MBPS && MBPS < 20)) ? [ph] : [ph].concat(bands.filter(n => n !== ph));
+  for (let k = 0; k < 2; k++) for (const name of list) { if (!name) continue; await free(); await clip(name); }      // twice: a flight stopped on the way (the visitor moved on) is fetched again
 }
 let warmV = null, warmT = 0, warmB = null;
 function warm(f) {                         // the flight for this floor starts arriving once the visitor rests on it; the flight of a group of floors they left stops arriving
@@ -343,7 +355,7 @@ async function go(to) {
   S.screen = to; B.classList.remove('s-views', 's-tower', 's-res'); B.classList.add('s-' + to);
   $$('#nav [data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === (to === 'res' ? 'tower' : to)));
   if (to !== 'res') $('#brandSub').textContent = P.tagline;
-  if (to === 'tower') { pick(S.pick || S.level || 14, true); warm(S.pick); }
+  if (to === 'tower') { pick(S.pick || S.level || 14, true); warm(S.pick); prefetchFlights(); }
   if (to !== 'tower') { tip.classList.remove('on'); B.classList.remove('picked'); }
   if (from === 'views') views.forEach(w => { if (w.video) { w.video.pause(); w.video.classList.remove('live'); try { w.video.currentTime = 0; } catch (e) {} } });
   if (to === 'views') views[S.view].video && !REDUCED && views[S.view].video.play().catch(() => {});
@@ -587,61 +599,33 @@ void main() { vec3 a = look(t0, c0, s0); if (mixv > .001) a = mix(a, look(t1, c1
   return { show, walk, face, ready, sharp, fetchBig, warm, settle, rest, refit, turn, zoom, glide, stop, draw, project, cam, arrive, drift, stash, onDraw(f) { onDraw = f; }, get ok() { return ok; }, set vel(v) { vel = { yaw: clamp(v.yaw, -.05, .05), pitch: clamp(v.pitch, -.03, .03) }; }, canPitch: () => pmax(cam) > .01, get vw() { return vw; }, get vh() { return vh; } };
 })();
 
-let walking = false, filming = false, trip = false, joyOn = false, dialDeg = -1, goBtns = [], viaBtns = [], mapB = 0, walked = false;
+let walking = false, filming = false, trip = false, joyOn = false, dialDeg = -1, goBtns = [], mapB = 0, dockH = 0, walked = false;
 function dial() {
   const rm = P.rooms[S.room]; if (!rm || !Pano.ok) return;
   const deg = ((Math.round((Pano.cam.yaw - lon(rm.yaw)) / DEG) % 360) + 360) % 360;
   if (filming || deg === dialDeg) return; dialDeg = deg;       // written only when the number changes; it stands still during a walk
   $('#rmDeg').textContent = deg + '°'; $('#rmWedge').setAttribute('transform', `rotate(${deg - 22.5} 22 22)`);
 }
-function marks() {                                // walk-to markers sit on their doorways; a doorway out of view shows as a small tab at the nearer edge
-  const links = (P.rooms[S.room] || {}).links || [], W = Pano.vw || rmView.clientWidth, H = Pano.vh || rmView.clientHeight, small = H < 520, R0 = small ? 20 : 23, G = small ? 84 : 90, PH = small ? 30 : 32, seen = [], edge = [];
-  if (goBtns.length !== links.length || (goBtns[0] && !goBtns[0].isConnected) || (viaBtns[0] && !viaBtns[0].isConnected)) { goBtns = $$('.go:not(.via)', walkEl); viaBtns = $$('.go.via', walkEl); }
-  const vias = links.map(() => []); viaBtns.forEach(v => { const g = vias[+v.dataset.l]; if (g) g.push(v); });      // every other room of the home goes out through one of these doorways
+function marks() {                                // walk-to markers sit on their doorways while the doorway is in view; the row of arrows at the bottom reaches every room from anywhere
+  const links = (P.rooms[S.room] || {}).links || [], W = Pano.vw || rmView.clientWidth, H = Pano.vh || rmView.clientHeight, small = H < 520, R0 = small ? 20 : 23, G = small ? 84 : 90, seen = [];
+  if (goBtns.length !== links.length || (goBtns[0] && !goBtns[0].isConnected)) goBtns = $$('.go', walkEl);
+  if (!dockH) { const d = $('#rmDock'); dockH = d && d.offsetHeight ? d.offsetHeight + 22 : 34; }
   const hide = filming || !Pano.ok;
-  goBtns.concat(viaBtns).forEach(b => { if (hide) { if (b.style.display !== 'none') b.style.display = 'none'; } else if (b.style.display) b.style.display = ''; });
-  if (hide) return;
   goBtns.forEach((b, i) => {
-    const l = links[i]; if (!l) return;
-    const p = Pano.project(l.x, l.y == null ? -15 : l.y);
-    if (p && p.x > 46 && p.x < W - 46 && p.y > 70 && p.y < H - 34) { seen.push({ b, i, x: p.x, y: p.y, nv: vias[i].length }); return; }
-    const side = b.dataset.back ? 'l' : Math.sin(lon(l.x) - Pano.cam.yaw) > 0 ? 'r' : 'l';
-    if (b.dataset.back) { if (b.className !== 'go edge l back') { b.className = 'go edge l back'; b.style.transform = ''; } }      // the way back, out of view: its tab at the lower left
-    else edge.push({ b, side });
-    vias[i].forEach(v => edge.push({ b: v, side, via: true }));       // the rooms beyond it: tabs on the same side, just after it
+    const l = links[i], p = !hide && l ? Pano.project(l.x, l.y == null ? -15 : l.y) : null;
+    if (!(p && p.x > 46 && p.x < W - 46 && p.y > 70 && p.y < H - dockH)) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
+    if (b.style.display) b.style.display = ''; seen.push({ b, x: p.x, y: p.y });
   });
   seen.sort((a, c) => a.y - c.y);                 // two markers on one doorway stand clear of each other: each keeps its name readable and its own place to tap
-  for (let i = 1; i < seen.length; i++) for (let j = 0; j < i; j++) { const a = seen[j], c = seen[i], g = G + (walked ? 0 : 22) + (c.nv ? c.nv * (PH + 6) + 8 : 0);
-    if (Math.abs(a.x - c.x) < (a.nv || c.nv ? 160 : 120) && c.y - a.y < g) { const m = (a.y + c.y) / 2; a.y = m - g / 2; c.y = Math.min(H - 30, m + g / 2);
-      const d = c.y - (H - 84); if (d > 0) { a.y -= d; c.y -= d; } } }      // the pair moves up rather than sit on the line of help at the bottom
-  const cap = walked ? 8 : 26;                    // until the first walk a small "tap to walk" sits under each arrow
-  const boxes = seen.map(s => { const b = s.b; if (b.className !== 'go') b.className = 'go'; b.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`;
-    const lw = +b.dataset.lw || +(b.dataset.lw = ($('span', b) || {}).offsetWidth || 120); let hw = Math.max(R0 + 4, lw / 2 + 4), top = s.y - R0 - 44, bot = s.y + R0 + 4;
-    const vs = vias[s.i]; if (vs.length) {         // the rooms behind this doorway: a short column of names over the doorway's own name, or under its arrow when the top is too near
-      const up = top - 8 - vs.length * (PH + 6) > 6;
-      vs.forEach((v, k) => { if (v.className !== 'go via') { v.className = 'go via'; v.dataset.w = v.offsetWidth; } const w = +v.dataset.w || 130; hw = Math.max(hw, w / 2 + 4);
-        const y = up ? top - 8 - (k + 1) * (PH + 6) + 6 : bot + cap + k * (PH + 6);
-        v.style.transform = `translate(${(s.x - w / 2).toFixed(1)}px,${y.toFixed(1)}px)`; });
-      if (up) top -= 8 + vs.length * (PH + 6); else bot += cap + vs.length * (PH + 6);
-    }
-    return [s.x - hw, top, s.x + hw, bot]; });
-  if (!mapB) { const map = $('#rmMap'); mapB = map.offsetHeight ? map.offsetTop + map.offsetHeight + 8 : 76; }
-  const mb = mapB, used = { l: [], r: [] }, placed = { l: [], r: [] }, y0 = Math.round(H * (small ? .3 : .58)), rows = [0, 1, 2, 3, -1, 4, -2, 5].map(k => y0 + k * 40);
-  edge.forEach(({ b, side, via }) => {            // a tab takes a row that is free: not over a marker, not over another tab, clear of the dial, the small map and the way back
-    const right = side === 'r', cls = (via ? 'go via edge ' : 'go edge ') + side;
-    if (b.className !== cls) { b.className = cls; b.dataset.w = b.offsetWidth; }
-    const w = +b.dataset.w || b.offsetWidth, x = right ? W - 12 - w : 12, top = right ? mb : 76, bot = H - (right ? (joyOn ? 140 : 66) : 58), free = y => !used[side].includes(y);
-    let y = rows.find(y => free(y) && y >= top && y + 32 <= bot && !boxes.some(q => x < q[2] && x + w > q[0] && y < q[3] && y + 32 > q[1]));
-    if (y == null) y = rows.find(y => free(y) && y >= top && y + 32 <= bot); if (y == null) y = rows.find(free); if (y == null) y = y0;
-    used[side].push(y); placed[side].push({ b, x, y });
-  });
-  ['l', 'r'].forEach(sd => { const ys = placed[sd].map(t => t.y).sort((a, c) => a - c);      // the tabs on one side read top to bottom in their order: a doorway, then the rooms beyond it
-    placed[sd].forEach((t, k) => { t.b.style.transform = `translate(${t.x}px,${ys[k]}px)`; }); });
+  const g = G + (walked ? 0 : 22);
+  for (let i = 1; i < seen.length; i++) for (let j = 0; j < i; j++) { const a = seen[j], c = seen[i];
+    if (Math.abs(a.x - c.x) < 120 && c.y - a.y < g) { const m = (a.y + c.y) / 2; a.y = m - g / 2; c.y = Math.min(H - dockH, m + g / 2); } }
+  seen.forEach(({ b, x, y }) => { if (b.className !== 'go') b.className = 'go'; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
   const aim = joyOn && !walking ? aimLink() : -1;           // with the joystick on: the doorway that "forward" leads to is lit
   goBtns.forEach((b, i) => { if (i === aim) { if (!b.dataset.aim) b.dataset.aim = 1; } else if (b.dataset.aim) delete b.dataset.aim; });
 }
 Pano.onDraw(() => { dial(); marks(); });
-if (self.ResizeObserver) { const ro = new ResizeObserver(() => { mapB = 0; }); ro.observe(rmView); ro.observe($('#rmMap')); } else addEventListener('resize', () => { mapB = 0; });
+if (self.ResizeObserver) { const ro = new ResizeObserver(() => { mapB = 0; dockH = 0; }); ro.observe(rmView); ro.observe($('#rmMap')); } else addEventListener('resize', () => { mapB = 0; dockH = 0; });
 function roomTitle(key) {
   const rm = P.rooms[key], r = res(S.level), n = R.spots.findIndex(s => s.room === key) + 1;
   $('#rmEyebrow').textContent = `${r.id} · ${S.level === TOP ? 'Penthouse' : 'Level ' + S.level} · Room ${String(n).padStart(2, '0')}`;
@@ -657,17 +641,15 @@ function roomText(key) {
   S.room = key; S.log.rooms[key] = (S.log.rooms[key] || 0) + 1; save();
   if (!trip) roomTitle(key);
   const links = rm.links || [], tiers = roomTiers(), pre = [], tap = TOUCH ? 'Tap to walk' : 'Click to walk';
-  const vias = [];                                     // every other room of the home, shown on the doorway its walk goes out through (one tap walks through the rooms on the way)
-  R.spots.forEach(s => { const to = s.room; if (to === key || !P.rooms[to] || links.some(l => l.to === to)) return;
-    const p = pathTo(key, to), li = p.length > 1 ? links.findIndex(l => l.to === p[0]) : -1; if (li >= 0) vias.push({ to, li, n: p.length }); });
-  vias.sort((a, c) => a.li - c.li || a.n - c.n);
   walkEl.innerHTML = links.map((l, i) => { const wk = walkOf(key, l.to), back = wk && wk.back;
     const fo = wk && filmOf(wk); pre.push([fo ? fo.name : null, !!(fo && fo.rev), l.to]);
-    return `<button class="go${back ? ' edge l back' : ''}" data-i="${i}"${back ? ' data-back="1"' : ''} style="display:none" aria-label="${back ? 'Back to' : 'Walk to'} ${P.rooms[l.to].name}"><i></i><span>${back ? 'Back · ' : ''}${P.rooms[l.to].name}</span><em>${tap}</em></button>`; }).join('') +
-    vias.map(v => `<button class="go via" data-l="${v.li}" data-to="${v.to}" style="display:none" aria-label="Walk to ${P.rooms[v.to].name}"><i></i><span>${P.rooms[v.to].name}</span></button>`).join('');
-  const bar = $('#rmChips');                           // phones: every room of the home in one row; a tap walks the camera there, through the rooms on the way
-  bar.innerHTML = R.spots.map((s, i) => `<button class="wchip${s.room === key ? ' here' : ''}" data-room="${s.room}"${s.room === key ? ' aria-current="true"' : ''}><b>${String(i + 1).padStart(2, '0')}</b>${P.rooms[s.room].name}</button>`).join('');
-  const here = $('.here', bar); if (here && bar.clientWidth) bar.scrollTo({ left: here.offsetLeft - (bar.clientWidth - here.offsetWidth) / 2, behavior: 'smooth' });
+    return `<button class="go" data-i="${i}" style="display:none" aria-label="${back ? 'Back to' : 'Walk to'} ${P.rooms[l.to].name}"><i></i><span>${back ? 'Back · ' : ''}${P.rooms[l.to].name}</span><em>${tap}</em></button>`; }).join('');
+  const row = R.spots.map(s => { const here = s.room === key, nm = P.rooms[s.room].name;      // every room of the home, always in the same order: one tap walks there, through the rooms on the way
+    return `<button class="dk${here ? ' here' : ''}" data-room="${s.room}"${here ? ' aria-current="true"' : ''} aria-label="${here ? 'You are in' : 'Walk to'} ${nm}"><i></i><span>${nm}</span></button>`; }).join('');
+  const head = `<small>${TOUCH ? 'Tap a room to walk there' : 'Click a room to walk there'}</small>`;
+  $('#rmDock').innerHTML = head + `<div class="dkRow">${row}</div>`;
+  const bar = $('#rmChips'); bar.innerHTML = head + `<div class="dkRow">${row}</div>`;
+  const line = $('.dkRow', bar), here = $('.here', line); if (here && line.clientWidth) line.scrollTo({ left: here.offsetLeft - (line.clientWidth - here.offsetWidth) / 2, behavior: 'smooth' });
   miniMap(key); prewalk(key, pre, tiers);
 }
 /* The way to each next room (its filmed walk, then its picture) is fetched one room at a time, and only once this room's own picture is in:
@@ -760,7 +742,7 @@ async function openRoom(key, from) {
   await Promise.race([shown, wait(70)]);            // the card opens at once; a room whose picture is still on its way shows softly first
   await frame(); await frame(); roomEl.classList.add('on'); buzz(8);
   await shown;
-  $('#rmHint').classList.remove('off'); setTimeout(() => { if (walked) $('#rmHint').classList.add('off'); }, 4200);      // until the first walk the line saying how to move stays
+  $('#rmHint').classList.remove('off'); setTimeout(() => $('#rmHint').classList.add('off'), 4200);
   $('#rmX').focus({ preventScroll: true });
 }
 async function closeModal() {
@@ -771,8 +753,9 @@ async function closeModal() {
 function stepRoom(k) { const order = R.spots.map(s => s.room), i = order.indexOf(S.room); goRoom(order[(i + k + order.length) % order.length], null); }
 $('#rmX').addEventListener('click', closeModal);
 $('#rmPrev').addEventListener('click', () => stepRoom(-1)); $('#rmNext').addEventListener('click', () => stepRoom(1));
-walkEl.addEventListener('click', e => { const b = e.target.closest('.go'); if (!b || walking) return; b.dataset.picked = 1;
-  if (b.dataset.to) travel(b.dataset.to); else goRoom(P.rooms[S.room].links[+b.dataset.i].to); });      // a room beyond the next one: the walk goes through the rooms on the way
+walkEl.addEventListener('click', e => { const b = e.target.closest('.go'); if (b && !walking) { b.dataset.picked = 1; goRoom(P.rooms[S.room].links[+b.dataset.i].to); } });
+const dockGo = e => { const b = e.target.closest('.dk'); if (b && !walking && !b.classList.contains('here')) { b.dataset.picked = 1; travel(b.dataset.room); } };
+$('#rmDock').addEventListener('click', dockGo);
 /* The joystick (off until it is switched on): sideways turns the view, forward walks to the doorway you face, back walks the way you came. */
 const joyT = $('#rmJoyT'), joyEl = $('#rmJoy'), joyK = $('i', joyEl), jkeys = {}; let jv = { x: 0, y: 0 }, jraf = 0, jheld = 0, jdown = false, jt = 0;
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -815,7 +798,7 @@ async function tour() {
 }
 tourT.addEventListener('click', tour);
 rmView.addEventListener('pointerdown', e => { if (touring && !e.target.closest('#rmTour')) stopTour(); }, true);
-$('#rmChips').addEventListener('click', e => { const b = e.target.closest('.wchip'); if (b && !b.classList.contains('here')) travel(b.dataset.room); });
+$('#rmChips').addEventListener('click', dockGo);
 $('#rmMap').addEventListener('click', e => { const b = e.target.closest('button'); if (b) travel(b.dataset.room); });
 
 /* drag to look around (one finger or the mouse), pinch or wheel to come closer */
@@ -823,7 +806,7 @@ const pts = new Map(); let pinch = 0;
 rmView.addEventListener('pointerdown', e => {
   if (e.target.closest('button') || walking) return;
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); rmView.setPointerCapture(e.pointerId);
-  Pano.vel = { yaw: 0, pitch: 0 }; rmView.classList.add('drag'); if (walked) $('#rmHint').classList.add('off');
+  Pano.vel = { yaw: 0, pitch: 0 }; rmView.classList.add('drag'); $('#rmHint').classList.add('off');
   if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
 });
 rmView.addEventListener('pointermove', e => {
@@ -930,9 +913,10 @@ loadView(0); setView(0);
     if (F.toTower) { const u = await clip(F.toTower); if (S.screen === 'views') prime(u); }
     if (b0 && b0.clip) { await clip(b0.clip); new Image().src = pic(homeOf(14), 'day'); }
     if (F.toTower) await clip(F.toTower, true);
+    if (!TOUCH) prefetchFlights();                         // a computer on a good line: every floor's flight, while the opening picture is on screen
   }, 600);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 29, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 30, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();

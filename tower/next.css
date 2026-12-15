@@ -516,3 +516,29 @@ body.tall .spot.flip{margin:-19px -19px 0 0;flex-direction:row-reverse;padding:0
 .rmView.joyon .tourT{bottom:136px}
 .rmView.loading .tourT,.rmView.flat .tourT{display:none}
 .rmHint .hu{display:none}.rmView.touring .rmHint .hw,.rmView.touring .rmHint .ht,.rmView.touring .rmHint .hj{display:none!important}.rmView.touring .rmHint .hu{display:inline}
+/* v30: one row of arrows to every room of the home, always in view (inside the room on wide screens, under it on upright phones) */
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100% - 290px);pointer-events:none;transition:opacity .2s linear}
+.dock small,.wbar small{display:block;font:600 9px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.6)}
+.dkRow{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+.dkRow::-webkit-scrollbar{display:none}
+.dock .dkRow{padding:6px;border-radius:999px;background:rgba(12,13,15,.55);border:1px solid var(--line);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.dk{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border:0;border-radius:999px;background:transparent;color:#fff;font:500 9.5px/1 var(--sans);letter-spacing:.11em;text-transform:uppercase;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:background .2s,color .2s,transform .12s var(--ease)}
+.dk i{position:relative;flex:none;width:27px;height:27px;border-radius:50%;border:1.5px solid rgba(255,255,255,.92)}
+.dk i::before{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-4.5px 0 0 -5.5px;border-top:1.5px solid #fff;border-right:1.5px solid #fff;transform:rotate(45deg)}
+.dk:hover,.dk:focus-visible{background:rgba(255,255,255,.14)}
+.dk:active{transform:scale(.97)}
+.dk.here{background:var(--cream);color:#1a1712;cursor:default}
+.dk.here i{border-color:rgba(26,23,18,.5)}
+.dk.here i::before{width:6px;height:6px;margin:-3px 0 0 -3px;border:0;border-radius:50%;background:#1a1712;transform:none}
+.dk[data-picked]{background:rgba(255,255,255,.24)}
+.rmView.walking .dock{opacity:.5}.rmView.walking .dkRow{pointer-events:none}
+.rmView.loading .dock{opacity:0}
+.rmHint{bottom:98px}
+@media (max-width:820px) and (orientation:portrait){
+  .dock{display:none}
+  #room .wbar{display:block;margin:12px -6px 0;padding:0 6px;overflow:visible}
+  .wbar small{margin:0 0 9px 2px;text-shadow:none;color:var(--mute)}
+  .wbar .dkRow{gap:7px;padding-bottom:2px}
+  .wbar .dk{height:42px;padding:0 13px 0 6px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);font-size:10px;letter-spacing:.05em}
+  .wbar .dk.here{background:var(--cream);border-color:var(--cream)}
+}

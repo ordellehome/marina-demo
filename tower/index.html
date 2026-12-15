@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#0b0d10">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="next.css?v=29">
+<link rel="stylesheet" href="next.css?v=30">
 </head>
 <body class="s-views booting">
 
@@ -122,6 +122,7 @@
       <video id="rmFly" playsinline muted preload="auto" aria-hidden="true"></video>
       <img id="rmFlat" alt="" draggable="false">
       <div class="walk" id="rmWalk"></div>
+      <div class="dock" id="rmDock"></div>
       <div class="rmMap" id="rmMap"><img alt="" draggable="false"><div class="dots"></div></div>
       <div class="dial" id="rmDial"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20.5" fill="rgba(10,12,14,.55)" stroke="rgba(255,255,255,.25)"/><path id="rmWedge" d="M22 22 L22 4 A18 18 0 0 1 34.7 9.3 Z" fill="rgba(255,255,255,.55)"/><circle cx="22" cy="22" r="1.8" fill="#fff"/></svg><div><b id="rmDeg">0°</b><small>of 360° · live view</small></div></div>
       <button class="tourT" id="rmTour" aria-pressed="false" aria-label="Play a guided tour of the home" title="Guided tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M8.5 5.6v12.8l10.6-6.4z"/><path class="s" d="M7.5 7.5h9v9h-9z"/></svg></button>
@@ -131,7 +132,7 @@
       <button class="rmBook" data-open="lead">Book a viewing</button>
       <button class="rmNav prev" id="rmPrev" aria-label="Previous room">‹</button>
       <button class="rmNav next" id="rmNext" aria-label="Next room">›</button>
-      <div class="rmHint" id="rmHint"><span class="hw">Click an arrow to walk · drag to look around</span><span class="ht">Tap an arrow to walk · drag to look around</span><span class="hu">Guided tour · touch the room to stop</span><span class="hj">Joystick on · turn with it · push forward to walk to the lit arrow</span></div>
+      <div class="rmHint" id="rmHint"><span class="hw">Drag to look anywhere</span><span class="ht">Drag to look around</span><span class="hu">Guided tour · touch the room to stop</span><span class="hj">Joystick on · turn with it · push forward to walk to the lit arrow</span></div>
     </div>
     <div class="rmFoot">
       <div><small class="eyebrow" id="rmEyebrow"></small><h3><b id="rmName"></b><span id="rmSub"></span></h3><div class="wbar" id="rmChips"></div></div>
@@ -178,7 +179,7 @@
 
 <footer id="foot"><span>Illustrative renderings · sample project and data</span><button data-open="dev">For developers</button></footer>
 
-<script src="next-data.js?v=29"></script>
-<script src="next.js?v=29"></script>
+<script src="next-data.js?v=30"></script>
+<script src="next.js?v=30"></script>
 </body>
 </html>
