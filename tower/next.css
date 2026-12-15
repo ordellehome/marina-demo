@@ -194,6 +194,14 @@ body.s-res:not(.busy) #spots{pointer-events:auto}
 .go::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(255,255,255,.5);animation:ring2 2.4s var(--ease) infinite}
 .go span{position:absolute;left:50%;bottom:calc(100% + 13px);transform:translateX(-50%);height:26px;padding:0 12px;display:flex;align-items:center;border-radius:999px;white-space:nowrap;
   background:rgba(12,13,15,.68);border:1px solid var(--line);font:500 9.5px/1 var(--sans);letter-spacing:.17em;text-transform:uppercase;color:#fff}
+.go em{display:none;position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);font:600 8.5px/1 var(--sans);font-style:normal;letter-spacing:.22em;text-transform:uppercase;color:#fff;white-space:nowrap;pointer-events:none;
+  text-shadow:0 1px 8px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.7)}
+.rmView.fresh .go:not(.edge):not(.via) em{display:block}
+.go.via{width:auto;height:30px;margin:0;padding:0 13px 0 11px;display:flex;align-items:center;gap:8px;border-radius:999px;border:1px solid var(--line);background:rgba(12,13,15,.62)}
+.go.via::after{display:none}
+.go.via i{width:7px;height:7px;border-width:1.5px;transform:translateY(2px) rotate(-45deg)}
+.go.via span{position:static;transform:none;height:auto;padding:0;border:0;background:none}
+.go.via:hover span,.go.via:focus-visible span,.go.via:active span,.go.via[data-picked] span{color:#1a1712}
 .go:hover,.go:focus-visible{background:var(--cream)}.go:hover i,.go:focus-visible i{border-color:#1a1712}
 .go.edge{width:auto;height:32px;margin:0;padding:0 13px;display:flex;align-items:center;gap:9px;border-radius:999px;border:1px solid var(--line);background:rgba(12,13,15,.66)}
 .go.edge.r{flex-direction:row-reverse}
