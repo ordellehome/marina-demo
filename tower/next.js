@@ -599,7 +599,7 @@ void main() { vec3 a = look(t0, c0, s0); if (mixv > .001) a = mix(a, look(t1, c1
   return { show, walk, face, ready, sharp, fetchBig, warm, settle, rest, refit, turn, zoom, glide, stop, draw, project, cam, arrive, drift, stash, onDraw(f) { onDraw = f; }, get ok() { return ok; }, set vel(v) { vel = { yaw: clamp(v.yaw, -.05, .05), pitch: clamp(v.pitch, -.03, .03) }; }, canPitch: () => pmax(cam) > .01, get vw() { return vw; }, get vh() { return vh; } };
 })();
 
-let walking = false, filming = false, trip = false, joyOn = false, dialDeg = -1, goBtns = [], mapB = 0, dockH = 0, walked = false;
+let walking = false, filming = false, trip = false, joyOn = false, dialDeg = -1, goBtns = [], mapB = 0, dockTop = 0, walked = false;
 function dial() {
   const rm = P.rooms[S.room]; if (!rm || !Pano.ok) return;
   const deg = ((Math.round((Pano.cam.yaw - lon(rm.yaw)) / DEG) % 360) + 360) % 360;
@@ -609,7 +609,8 @@ function dial() {
 function marks() {                                // walk-to markers sit on their doorways while the doorway is in view; the row of arrows at the bottom reaches every room from anywhere
   const links = (P.rooms[S.room] || {}).links || [], W = Pano.vw || rmView.clientWidth, H = Pano.vh || rmView.clientHeight, small = H < 520, R0 = small ? 20 : 23, G = small ? 84 : 90, seen = [];
   if (goBtns.length !== links.length || (goBtns[0] && !goBtns[0].isConnected)) goBtns = $$('.go', walkEl);
-  if (!dockH) { const d = $('#rmDock'); dockH = d && d.offsetHeight ? d.offsetHeight + 22 : 34; }
+  if (!dockTop) { const d = $('#rmDock'); dockTop = d && d.offsetHeight ? d.offsetTop - 26 : H - 34; }
+  const dockH = Math.max(34, H - dockTop);
   const hide = filming || !Pano.ok;
   goBtns.forEach((b, i) => {
     const l = links[i], p = !hide && l ? Pano.project(l.x, l.y == null ? -15 : l.y) : null;
@@ -621,11 +622,13 @@ function marks() {                                // walk-to markers sit on thei
   for (let i = 1; i < seen.length; i++) for (let j = 0; j < i; j++) { const a = seen[j], c = seen[i];
     if (Math.abs(a.x - c.x) < 120 && c.y - a.y < g) { const m = (a.y + c.y) / 2; a.y = m - g / 2; c.y = Math.min(H - dockH, m + g / 2); } }
   seen.forEach(({ b, x, y }) => { if (b.className !== 'go') b.className = 'go'; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
+  const onDoor = new Set(seen.map(s => links[+s.b.dataset.i].to));      // a room whose doorway arrow is on screen: its arrow at the bottom steps aside, so no room has two arrows at once
+  $$('.na', $('#rmDock')).forEach(n => n.classList.toggle('gone', onDoor.has(n.dataset.room)));
   const aim = joyOn && !walking ? aimLink() : -1;           // with the joystick on: the doorway that "forward" leads to is lit
   goBtns.forEach((b, i) => { if (i === aim) { if (!b.dataset.aim) b.dataset.aim = 1; } else if (b.dataset.aim) delete b.dataset.aim; });
 }
 Pano.onDraw(() => { dial(); marks(); });
-if (self.ResizeObserver) { const ro = new ResizeObserver(() => { mapB = 0; dockH = 0; }); ro.observe(rmView); ro.observe($('#rmMap')); } else addEventListener('resize', () => { mapB = 0; dockH = 0; });
+if (self.ResizeObserver) { const ro = new ResizeObserver(() => { mapB = 0; dockTop = 0; }); ro.observe(rmView); ro.observe($('#rmMap')); } else addEventListener('resize', () => { mapB = 0; dockTop = 0; });
 function roomTitle(key) {
   const rm = P.rooms[key], r = res(S.level), n = R.spots.findIndex(s => s.room === key) + 1;
   $('#rmEyebrow').textContent = `${r.id} · ${S.level === TOP ? 'Penthouse' : 'Level ' + S.level} · Room ${String(n).padStart(2, '0')}`;
@@ -644,12 +647,9 @@ function roomText(key) {
   walkEl.innerHTML = links.map((l, i) => { const wk = walkOf(key, l.to), back = wk && wk.back;
     const fo = wk && filmOf(wk); pre.push([fo ? fo.name : null, !!(fo && fo.rev), l.to]);
     return `<button class="go" data-i="${i}" style="display:none" aria-label="${back ? 'Back to' : 'Walk to'} ${P.rooms[l.to].name}"><i></i><span>${back ? 'Back · ' : ''}${P.rooms[l.to].name}</span><em>${tap}</em></button>`; }).join('');
-  const row = R.spots.map(s => { const here = s.room === key, nm = P.rooms[s.room].name;      // every room of the home, always in the same order: one tap walks there, through the rooms on the way
-    return `<button class="dk${here ? ' here' : ''}" data-room="${s.room}"${here ? ' aria-current="true"' : ''} aria-label="${here ? 'You are in' : 'Walk to'} ${nm}" title="${here ? 'You are here · ' : ''}${nm}"><i></i><span>${nm}</span></button>`; }).join('');
-  const head = `<small>${TOUCH ? 'Tap a room to walk there' : 'Click a room to walk there'}</small>`;
-  $('#rmDock').innerHTML = head + `<div class="dkRow">${row}</div>`;
-  const bar = $('#rmChips'); bar.innerHTML = head + `<div class="dkRow">${row}</div>`;
-  const line = $('.dkRow', bar), here = $('.here', line); if (here && line.clientWidth) line.scrollTo({ left: here.offsetLeft - (line.clientWidth - here.offsetWidth) / 2, behavior: 'smooth' });
+  const others = R.spots.map(s => s.room).filter(r => r !== key && P.rooms[r]);      // an arrow to every other room of the home, there from the moment the room opens: one tap walks there, through the rooms on the way
+  $('#rmDock').innerHTML = `<div class="nv">${others.map(r => `<button class="na" data-room="${r}" aria-label="Walk to ${P.rooms[r].name}"><span>${P.rooms[r].name}</span><i></i></button>`).join('')}</div><small>${TOUCH ? 'Tap an arrow to walk · drag to look around' : 'Click an arrow to walk · drag to look around'}</small>`;
+  $('#rmChips').innerHTML = ''; dockTop = 0;
   miniMap(key); prewalk(key, pre, tiers);
 }
 /* The way to each next room (its filmed walk, then its picture) is fetched one room at a time, and only once this room's own picture is in:
@@ -754,7 +754,7 @@ function stepRoom(k) { const order = R.spots.map(s => s.room), i = order.indexOf
 $('#rmX').addEventListener('click', closeModal);
 $('#rmPrev').addEventListener('click', () => stepRoom(-1)); $('#rmNext').addEventListener('click', () => stepRoom(1));
 walkEl.addEventListener('click', e => { const b = e.target.closest('.go'); if (b && !walking) { b.dataset.picked = 1; goRoom(P.rooms[S.room].links[+b.dataset.i].to); } });
-const dockGo = e => { const b = e.target.closest('.dk'); if (b && !walking && !b.classList.contains('here')) { b.dataset.picked = 1; travel(b.dataset.room); } };
+const dockGo = e => { const b = e.target.closest('.na'); if (b && !walking) { b.dataset.picked = 1; travel(b.dataset.room); } };
 $('#rmDock').addEventListener('click', dockGo);
 /* The joystick (off until it is switched on): sideways turns the view, forward walks to the doorway you face, back walks the way you came. */
 const joyT = $('#rmJoyT'), joyEl = $('#rmJoy'), joyK = $('i', joyEl), jkeys = {}; let jv = { x: 0, y: 0 }, jraf = 0, jheld = 0, jdown = false, jt = 0;
@@ -798,7 +798,6 @@ async function tour() {
 }
 tourT.addEventListener('click', tour);
 rmView.addEventListener('pointerdown', e => { if (touring && !e.target.closest('#rmTour')) stopTour(); }, true);
-$('#rmChips').addEventListener('click', dockGo);
 $('#rmMap').addEventListener('click', e => { const b = e.target.closest('button'); if (b) travel(b.dataset.room); });
 
 /* drag to look around (one finger or the mouse), pinch or wheel to come closer */
@@ -918,5 +917,5 @@ loadView(0); setView(0);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 31, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 32, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();
