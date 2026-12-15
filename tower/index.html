@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ora · Marina Residences</title>
+<meta name="description" content="Choose your view, pick a floor on the tower, fly into the residence and look around every room.">
+<meta property="og:title" content="Ora · Marina Residences">
+<meta property="og:description" content="Choose your view, pick a floor, step inside.">
+<meta property="og:image" content="img/og.jpg">
+<meta name="theme-color" content="#0b0d10">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="next.css">
+</head>
+<body class="s-views booting">
+
+<!-- ============ pictures and clips ============ -->
+<main id="stage" aria-live="off">
+  <div id="L-views" class="layer on" aria-hidden="true"></div>
+  <div id="L-tower" class="layer" aria-hidden="true">
+    <img id="towerImg" class="fit" alt="" decoding="async">
+    <div id="bands" class="rect"><i id="glow"></i></div>
+  </div>
+  <div id="L-res" class="layer" aria-hidden="true">
+    <img id="dollDay" class="fit" alt="" decoding="async">
+    <img id="dollNight" class="fit" alt="" decoding="async">
+    <div id="spots" class="rect"></div>
+  </div>
+  <video id="fly" playsinline muted preload="auto" aria-hidden="true"></video>
+  <div id="scrim" aria-hidden="true"></div>
+</main>
+
+<!-- ============ top bar ============ -->
+<header id="top">
+  <button class="brand" id="brand" aria-label="Ora, back to the views">
+    <b>ORA</b><small id="brandSub">Marina Residences</small>
+  </button>
+  <nav class="seg" id="nav" aria-label="Sections">
+    <button data-go="views" aria-current="true">Views</button>
+    <button data-go="tower">Residences</button>
+    <button data-open="cmp">Compare<i id="cmpN" hidden>0</i></button>
+  </nav>
+  <button class="pill cream" data-open="lead">Book a viewing</button>
+</header>
+
+<!-- ============ 1. views ============ -->
+<section id="ui-views" class="ui">
+  <div class="cap" id="vCap">
+    <small class="eyebrow" id="vEyebrow"></small>
+    <h1 id="vTitle"></h1>
+    <p id="vSub"></p>
+    <button class="pill cream lg" data-go="tower">Choose your floor <span aria-hidden="true">→</span></button>
+  </div>
+  <button id="towerHot" class="hot" aria-label="Explore the tower"><i></i><span>Explore the tower</span></button>
+  <aside class="glass vpanel" aria-label="Choose your view">
+    <h2>Choose your view</h2>
+    <div id="vList" role="listbox"></div>
+  </aside>
+</section>
+
+<!-- ============ 2. tower ============ -->
+<section id="ui-tower" class="ui">
+  <button class="back" data-go="views"><span aria-hidden="true">←</span> Views</button>
+  <div class="cap">
+    <small class="eyebrow">25 levels · one residence per floor</small>
+    <h1>Choose your floor</h1>
+    <p class="hint-hover">Move over the tower. Click a floor to fly in.</p>
+    <p class="hint-touch">Slide a finger along the tower.</p>
+  </div>
+  <div id="ftip" class="glass tip" role="status" aria-live="polite">
+    <small class="eyebrow">Choose your floor</small>
+    <div class="tipH"><b id="tId"></b><span id="tName"></span></div>
+    <div id="tL1"></div>
+    <div id="tL2"></div>
+    <div class="st" id="tSt"><i></i><span></span></div>
+    <button class="pill cream" id="tGo">Fly in <span aria-hidden="true">→</span></button>
+  </div>
+</section>
+
+<!-- ============ 3. residence ============ -->
+<section id="ui-res" class="ui">
+  <button class="back" id="resBack" aria-label="Back to the tower"><span aria-hidden="true">←</span> <i class="lg">Back to the tower</i><i class="sm">Tower</i></button>
+  <div class="floorsel">
+    <button class="glass drop" id="fsBtn" aria-haspopup="listbox" aria-expanded="false"><span>Choose a floor</span><b id="fsCur"></b><i aria-hidden="true">▾</i></button>
+    <div class="glass menu" id="fsMenu" role="listbox" hidden></div>
+  </div>
+  <div class="panHint" aria-hidden="true">Tap a room to step inside <span>·</span> drag for more</div>
+  <div class="rescol">
+  <div class="tod" id="tod" hidden>
+    <span class="todT" id="todT"></span>
+    <div class="glass todBar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g></svg>
+      <div class="track" id="todTrack" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="todKnob"></i></div>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>
+    </div>
+  </div>
+  <div class="chips" id="chips" aria-label="Rooms"></div>
+  <div class="cap res">
+    <small class="eyebrow" id="rEyebrow"></small>
+    <h1 id="rTitle"></h1>
+    <p id="rSpecs"></p>
+    <div class="st" id="rSt"><i></i><span></span><em id="rPrice"></em></div>
+    <div class="row">
+      <button class="pill cream" data-open="lead">Book a viewing</button>
+      <button class="pill ghost" id="rCmp">Add to compare</button>
+    </div>
+  </div>
+  </div>
+  <div id="spotCard" class="glass scard" aria-hidden="true">
+    <img alt="" id="scImg">
+    <b id="scName"></b><span id="scSub"></span>
+    <small class="eyebrow">Click to open · 360° view</small>
+  </div>
+</section>
+
+<!-- ============ room viewer ============ -->
+<div id="room" class="modal" role="dialog" aria-modal="true" aria-labelledby="rmName" hidden>
+  <div class="rmCard">
+    <div class="rmView" id="rmView">
+      <canvas id="rmGL"></canvas>
+      <video id="rmFly" playsinline muted preload="auto" aria-hidden="true"></video>
+      <img id="rmFlat" alt="" draggable="false">
+      <div class="walk" id="rmWalk"></div>
+      <div class="rmMap" id="rmMap"><img alt="" draggable="false"><div class="dots"></div></div>
+      <div class="dial" id="rmDial"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20.5" fill="rgba(10,12,14,.55)" stroke="rgba(255,255,255,.25)"/><path id="rmWedge" d="M22 22 L22 4 A18 18 0 0 1 34.7 9.3 Z" fill="rgba(255,255,255,.55)"/><circle cx="22" cy="22" r="1.8" fill="#fff"/></svg><div><b id="rmDeg">0°</b><small>of 360° · live view</small></div></div>
+      <button class="tourT" id="rmTour" aria-pressed="false" aria-label="Play a guided tour of the home" title="Guided tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M8.5 5.6v12.8l10.6-6.4z"/><path class="s" d="M7.5 7.5h9v9h-9z"/></svg></button>
+      <div class="joy" id="rmJoy" hidden><i></i></div>
+      <button class="joyT" id="rmJoyT" aria-pressed="false" aria-label="Joystick: move through the home yourself" title="Joystick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.6" r="3.1"/><path d="M12 9.7v6.1"/><path d="M4.8 19.6c0-2.2 3.2-3.8 7.2-3.8s7.2 1.6 7.2 3.8"/></svg></button>
+      <button class="rmX" id="rmX" aria-label="Close">✕</button>
+      <button class="rmBook" data-open="lead">Book a viewing</button>
+      <button class="rmNav prev" id="rmPrev" aria-label="Previous room">‹</button>
+      <button class="rmNav next" id="rmNext" aria-label="Next room">›</button>
+      <div class="rmHint" id="rmHint"><span class="hw">Drag to look anywhere · tap a door to walk there</span><span class="ht">Drag to look around · tap an arrow or a room to walk there</span><span class="hu">Guided tour · touch the room to stop</span><span class="hj">Joystick on · turn with it · push forward to walk to the lit arrow</span></div>
+    </div>
+    <div class="rmFoot">
+      <div><small class="eyebrow" id="rmEyebrow"></small><h3><b id="rmName"></b><span id="rmSub"></span></h3><div class="wbar" id="rmChips"></div></div>
+      <button class="pill cream" data-open="lead">Book a viewing</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ enquiry ============ -->
+<div id="lead" class="modal" role="dialog" aria-modal="true" aria-labelledby="ldH" hidden>
+  <form class="glass sheet" id="ldForm" novalidate>
+    <button type="button" class="x" data-close aria-label="Close">✕</button>
+    <small class="eyebrow">Private viewing</small>
+    <h3 id="ldH">Book a viewing</h3>
+    <p class="ctx" id="ldCtx"></p>
+    <label>Full name<input name="name" autocomplete="name" required></label>
+    <label>Phone<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required></label>
+    <label>Email <em>optional</em><input name="email" type="email" autocomplete="email"></label>
+    <button class="pill cream lg" type="submit">Send enquiry</button>
+    <p class="note" id="ldNote">Sample project. Nothing is sent from this page.</p>
+    <p class="note crm">In a live project the enquiry reaches your CRM with the residence attached. <b>Planned, not connected yet.</b></p>
+  </form>
+</div>
+
+<!-- ============ compare ============ -->
+<div id="cmp" class="modal" role="dialog" aria-modal="true" aria-labelledby="cmH" hidden>
+  <div class="glass sheet wide">
+    <button type="button" class="x" data-close aria-label="Close">✕</button>
+    <small class="eyebrow">Up to three residences</small>
+    <h3 id="cmH">Compare</h3>
+    <div id="cmBody"></div>
+  </div>
+</div>
+
+<!-- ============ for developers ============ -->
+<div id="dev" class="modal" role="dialog" aria-modal="true" aria-labelledby="dvH" hidden>
+  <div class="glass sheet wide">
+    <button type="button" class="x" data-close aria-label="Close">✕</button>
+    <small class="eyebrow">For developers and sales teams</small>
+    <h3 id="dvH">What you see behind the experience</h3>
+    <div id="dvBody"></div>
+  </div>
+</div>
+
+<footer id="foot"><span>Illustrative renderings · sample project and data</span><button data-open="dev">For developers</button></footer>
+
+<script src="next-data.js"></script>
+<script src="next.js"></script>
+</body>
+</html>
