@@ -645,7 +645,7 @@ function roomText(key) {
     const fo = wk && filmOf(wk); pre.push([fo ? fo.name : null, !!(fo && fo.rev), l.to]);
     return `<button class="go" data-i="${i}" style="display:none" aria-label="${back ? 'Back to' : 'Walk to'} ${P.rooms[l.to].name}"><i></i><span>${back ? 'Back · ' : ''}${P.rooms[l.to].name}</span><em>${tap}</em></button>`; }).join('');
   const row = R.spots.map(s => { const here = s.room === key, nm = P.rooms[s.room].name;      // every room of the home, always in the same order: one tap walks there, through the rooms on the way
-    return `<button class="dk${here ? ' here' : ''}" data-room="${s.room}"${here ? ' aria-current="true"' : ''} aria-label="${here ? 'You are in' : 'Walk to'} ${nm}"><i></i><span>${nm}</span></button>`; }).join('');
+    return `<button class="dk${here ? ' here' : ''}" data-room="${s.room}"${here ? ' aria-current="true"' : ''} aria-label="${here ? 'You are in' : 'Walk to'} ${nm}" title="${here ? 'You are here · ' : ''}${nm}"><i></i><span>${nm}</span></button>`; }).join('');
   const head = `<small>${TOUCH ? 'Tap a room to walk there' : 'Click a room to walk there'}</small>`;
   $('#rmDock').innerHTML = head + `<div class="dkRow">${row}</div>`;
   const bar = $('#rmChips'); bar.innerHTML = head + `<div class="dkRow">${row}</div>`;
@@ -918,5 +918,5 @@ loadView(0); setView(0);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 30, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 31, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();

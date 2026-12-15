@@ -542,3 +542,7 @@ body.tall .spot.flip{margin:-19px -19px 0 0;flex-direction:row-reverse;padding:0
   .wbar .dk{height:42px;padding:0 13px 0 6px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);font-size:10px;letter-spacing:.05em}
   .wbar .dk.here{background:var(--cream);border-color:var(--cream)}
 }
+.dock{max-width:calc(100% - 272px)}
+.dock .dkRow{flex-wrap:wrap;justify-content:center;border-radius:24px}
+.dock .dk.here{padding:0 6px}.dock .dk.here span{display:none}
+.dock{left:136px;right:136px;transform:none;max-width:none}
