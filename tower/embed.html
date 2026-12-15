@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample: the Ora experience inside a developer's website</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#1b1d21;--mute:#6b6f76;--line:#e4e2dd;--bg:#fbfaf8;--acc:#1f3b57}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+.note{position:sticky;top:0;z-index:5;background:#111;color:#f3efe8;font-size:12.5px;padding:9px 20px;text-align:center}
+.note b{color:#ffd9a0;font-weight:600;letter-spacing:.04em}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 40px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{font-weight:700;letter-spacing:.14em;font-size:13px;color:var(--acc)}
+nav a{margin-inline-start:26px;color:var(--ink);text-decoration:none;font-size:14px}
+main{max-width:1160px;margin:0 auto;padding:28px 24px 60px}
+.crumb{font-size:12.5px;color:var(--mute)}
+h1{font-size:34px;line-height:1.15;margin:8px 0 4px;font-weight:650}
+.sub{color:var(--mute);margin:0 0 22px}
+.frame{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(20,25,35,.18);background:#05070a}
+.frame iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+.cap{font-size:12.5px;color:var(--mute);margin:10px 2px 0}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:40px;margin-top:40px}
+h2{font-size:20px;margin:0 0 10px}
+dl{margin:0;border-top:1px solid var(--line)}dl div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}dt{color:var(--mute)}dd{margin:0}
+.code{margin-top:44px;padding:24px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+pre{margin:12px 0 0;padding:16px;border-radius:10px;background:#14161a;color:#e9e6df;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+button{margin-top:12px;padding:9px 16px;border:0;border-radius:8px;background:var(--acc);color:#fff;font:inherit;font-size:13px;cursor:pointer}
+footer{border-top:1px solid var(--line);padding:22px 40px;color:var(--mute);font-size:12.5px;background:#fff}
+@media (max-width:760px){header{padding:14px 18px}nav{display:none}.cols{grid-template-columns:1fr;gap:26px}h1{font-size:26px}.frame iframe{aspect-ratio:9/14}}
+</style>
+</head>
+<body>
+<div class="note"><b>SAMPLE PAGE</b> &nbsp;Shows how the experience sits inside a developer's existing website. The company, text and figures on this page are placeholders.</div>
+<header><div class="logo">YOUR COMPANY</div><nav><a href="#">Projects</a><a href="#">About</a><a href="#">Contact</a></nav></header>
+<main>
+ <div class="crumb">Projects / Ora Marina Residences</div>
+ <h1>Ora Marina Residences</h1>
+ <p class="sub">25 levels above the marina · Sample project</p>
+ <div class="frame"><iframe src="./" title="Ora interactive residence experience" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
+ <p class="cap">The interactive experience, placed on an ordinary project page. Everything around it stays the developer's own site.</p>
+ <div class="cols">
+  <section><h2>About the project</h2><p>Placeholder text. This is where the developer's usual project description goes: location, architecture, amenities and timeline. The experience above does not replace this page. It adds a way for buyers to choose a floor, step inside and send an enquiry with the residence they viewed.</p></section>
+  <section><h2>Project facts</h2><dl><div><dt>Levels</dt><dd>25</dd></div><div><dt>Completion</dt><dd>2029 (sample)</dd></div><div><dt>Residence types</dt><dd>3 to 6 rooms</dd></div><div><dt>Data</dt><dd>Illustrative</dd></div></dl></section>
+ </div>
+ <section class="code"><h2>Add it to your site</h2><p style="margin:0;color:var(--mute);font-size:14px">One line, pasted where the experience should appear.</p>
+<pre id="snip">&lt;iframe src="https://ordellehome.github.io/marina-demo/tower/" title="Ora interactive residence experience" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px" allow="autoplay; fullscreen" allowfullscreen loading="lazy"&gt;&lt;/iframe&gt;</pre>
+ <button type="button" id="cp">Copy code</button></section>
+</main>
+<footer>Sample page for demonstration. Not a real company or offer.</footer>
+<script>document.getElementById('cp').onclick=function(){var t=document.getElementById('snip').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{this.textContent='Copied'},()=>{var r=document.createRange();r.selectNodeContents(document.getElementById('snip'));var s=getSelection();s.removeAllRanges();s.addRange(r);this.textContent='Selected, press Ctrl+C'})};</script>
+</body>
+</html>

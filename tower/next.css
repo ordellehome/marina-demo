@@ -24,6 +24,7 @@ h1,h2,h3,p{margin:0}
 .fit{object-fit:cover;user-select:none;-webkit-user-drag:none}
 .vw{position:absolute;inset:0;opacity:0;transition:opacity .22s linear}
 .vw.on{opacity:1}
+.vw.snap{transition:none!important}
 .vw video{opacity:0;transition:opacity .28s linear}
 .vw video.live{opacity:1;transition:opacity .5s linear}
 #fly{object-fit:cover;opacity:0;visibility:hidden;z-index:3;background:transparent}

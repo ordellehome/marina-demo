@@ -100,11 +100,17 @@ $('#vList').innerHTML = P.views.map((v, i) =>
   `<button role="option" data-i="${i}" aria-selected="false"><img src="${v.thumb}" alt="" loading="lazy"><span>${v.label}</span></button>`).join('');
 $('#vList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(+b.dataset.i); });
 
+let vZ = 2, vT = 0;
 function setView(i) {
   const prev = views[S.view], cur = views[i]; loadView(i);
   if (cur !== prev) {
-    cur.box.style.zIndex = 2; cur.box.classList.add('on');
-    setTimeout(() => { if (views[S.view] !== prev) prev.box.classList.remove('on'); cur.box.style.zIndex = ''; if (prev.video) prev.video.pause(); }, 260);
+    cur.box.classList.remove('snap'); cur.box.style.zIndex = ++vZ; cur.box.classList.add('on');      // the new view fades in over everything on screen
+    clearTimeout(vT); vT = setTimeout(() => {         // once it is fully in, the views under it go at once, unseen: fading them out would show an earlier view through it again
+      const now = views[S.view];
+      views.forEach(w => { if (w === now) return; if (w.box.classList.contains('on')) { w.box.classList.add('snap'); w.box.classList.remove('on'); } w.box.style.zIndex = ''; if (w.video) w.video.pause(); });
+      now.box.style.zIndex = ''; vZ = 2;
+      requestAnimationFrame(() => requestAnimationFrame(() => views.forEach(w => w.box.classList.remove('snap'))));
+    }, 260);
   } else cur.box.classList.add('on');
   S.view = i;
   const v = P.views[i];
@@ -928,5 +934,5 @@ loadView(0); setView(0);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 28, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 29, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();
