@@ -141,14 +141,14 @@ body.lock{overflow:hidden}
 <script>
 (function(){
 var hd=document.getElementById('hd');function sc(){hd.classList.toggle('s',scrollY>40)}addEventListener('scroll',sc,{passive:true});sc();
-var v=document.getElementById('hv');v.src=matchMedia('(max-aspect-ratio:1/1)').matches?'img/hero-p.mp4':'img/hero.mp4';v.play&&v.play().catch(function(){});
+var v=document.getElementById('hv'),VS=matchMedia('(max-aspect-ratio:1/1)').matches?'img/hero-p.mp4':'img/hero.mp4';v.src=VS;v.play&&v.play().catch(function(){});
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('v');io.unobserve(e.target)}})},{threshold:.15});
 document.querySelectorAll('.rv,.split .img').forEach(function(el){io.observe(el)});
 var t=document.getElementById('tour'),fr=null;
-function close(){t.classList.remove('on');document.body.classList.remove('lock');v.play&&v.play().catch(function(){});
+function close(){t.classList.remove('on');document.body.classList.remove('lock');if(!v.getAttribute('src'))v.src=VS;v.play&&v.play().catch(function(){});
  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});}
 function open(){if(!fr){fr=document.createElement('iframe');fr.src='tower/';fr.title='סיור אינטראקטיבי';fr.allow='fullscreen; autoplay';fr.setAttribute('allowfullscreen','');t.appendChild(fr);}
- t.classList.add('on');document.body.classList.add('lock');v.pause();
+ t.classList.add('on');document.body.classList.add('lock');v.pause();v.removeAttribute('src');v.load();   /* the film behind the tour stops downloading: the whole line goes to the tour */
  if(t.requestFullscreen)t.requestFullscreen({navigationUI:'hide'}).catch(function(){});else if(t.webkitRequestFullscreen)try{t.webkitRequestFullscreen()}catch(e){}}
 document.querySelectorAll('[data-tour]').forEach(function(b){b.addEventListener('click',open)});
 t.querySelector('.x').addEventListener('click',close);

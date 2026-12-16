@@ -119,7 +119,8 @@ function setView(i) {
   $('#vTitle').textContent = v.title; $('#vSub').textContent = v.sub;
   $$('#vList button').forEach((b, k) => b.setAttribute('aria-selected', k === i));
   const vb = $$('#vList button')[i], vl = $('#vList'); if (vb && narrow()) vl.scrollTo({ left: vb.offsetLeft - (vl.clientWidth - vb.offsetWidth) / 2, behavior: 'smooth' });
-  if (cur.video && !REDUCED) { cur.video.preload = 'auto'; cur.video.play().catch(() => {}); }
+  if (cur.video && !REDUCED) { const live = () => { if (views[S.view] !== cur) return; cur.video.preload = 'auto'; cur.video.play().catch(() => {}); };      // the moving picture starts coming only once its still picture is on screen: on a slow line the still comes first
+    if (cur.img.complete && cur.img.naturalWidth) live(); else { cur.img.addEventListener('load', live, { once: true }); cur.img.addEventListener('error', live, { once: true }); } }
   layout();
 }
 $('#towerHot').addEventListener('click', () => go('tower'));
@@ -930,5 +931,5 @@ loadView(0); setView(0);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 38, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 39, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();
