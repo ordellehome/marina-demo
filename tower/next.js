@@ -606,35 +606,16 @@ function dial() {
   if (filming || deg === dialDeg) return; dialDeg = deg;       // written only when the number changes; it stands still during a walk
   $('#rmDeg').textContent = deg + '°'; $('#rmWedge').setAttribute('transform', `rotate(${deg - 22.5} 22 22)`);
 }
-function marks() {                                // every other room has one arrow, toward where it lies: on its doorway, or toward the room itself; out of view it waits at the nearer edge, pointing the way to turn
-  const W = Pano.vw || rmView.clientWidth, H = Pano.vh || rmView.clientHeight, small = H < 520, R0 = small ? 20 : 23, G = small ? 84 : 90, seen = [], edge = [];
+function marks() {                                // every other room has one fixed arrow in the room, toward where it lies; it turns with the room and shows whenever it is in view
+  const W = Pano.vw || rmView.clientWidth, H = Pano.vh || rmView.clientHeight;
   if (!navBtns.length || !navBtns[0].isConnected) navBtns = $$('.go', walkEl);
   const hide = filming || !Pano.ok;
   navBtns.forEach(b => {
-    if (hide) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
-    if (b.style.display) b.style.display = '';
-    const x = +b.dataset.x, p = Pano.project(x, +b.dataset.y);
-    if (p && p.x > 46 && p.x < W - 46 && p.y > 70 && p.y < H - 40) { seen.push({ b, x: p.x, y: p.y }); return; }
-    const d = angd(lon(x), Pano.cam.yaw); let side = d > 0 ? 'r' : 'l';
-    if (b.dataset.side && Math.PI - Math.abs(d) < .4) side = b.dataset.side;      // right behind: it keeps the side it had, so it does not jump across
-    edge.push({ b, side, d: Math.abs(d) });
+    const p = hide ? null : Pano.project(+b.dataset.x, +b.dataset.y);
+    if (!(p && p.x > 40 && p.x < W - 40 && p.y > 70 && p.y < H - 30)) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
+    if (b.style.display) b.style.display = ''; if (b.className !== 'go') b.className = 'go';
+    b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;
   });
-  seen.sort((a, c) => a.y - c.y);                 // two arrows in one place stand clear of each other: each keeps its name readable and its own place to tap
-  const g = G + (walked ? 0 : 22);
-  for (let i = 1; i < seen.length; i++) for (let j = 0; j < i; j++) { const a = seen[j], c = seen[i];
-    if (Math.abs(a.x - c.x) < 120 && c.y - a.y < g) { const m = (a.y + c.y) / 2; a.y = m - g / 2; c.y = Math.min(H - 40, m + g / 2); } }
-  const boxes = seen.map(({ b, x, y }) => { if (b.className !== 'go') { b.className = 'go'; delete b.dataset.lw; } b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    const lw = +b.dataset.lw || +(b.dataset.lw = ($('span', b) || {}).offsetWidth || 120), hw = Math.max(R0 + 4, lw / 2 + 4); return [x - hw, y - R0 - 44, x + hw, y + R0 + (walked ? 6 : 26)]; });
-  if (!mapB) { const map = $('#rmMap'); mapB = map.offsetHeight ? map.offsetTop + map.offsetHeight + 8 : 76; }
-  const step = small ? 60 : 66, bot = H - 70;
-  ['l', 'r'].forEach(sd => { const list = edge.filter(e => e.side === sd).sort((a, c) => a.d - c.d), n = list.length; if (!n) return;      // nearest turn first, from the middle outwards, never over an arrow in the room
-    const top = sd === 'r' ? Math.max(92, mapB + R0 + 6) : 92, y0 = clamp(H * .5 - (n - 1) * step / 2, top, Math.max(top, bot - (n - 1) * step)), cx = sd === 'r' ? W - 16 - R0 : 16 + R0;
-    list.forEach((e, k) => { const b = e.b, cls = 'go edge ' + sd; if (b.className !== cls) { b.className = cls; delete b.dataset.lw; } b.dataset.side = sd;
-      const lw = +b.dataset.lw || +(b.dataset.lw = ($('span', b) || {}).offsetWidth || 120), x0 = sd === 'r' ? cx - R0 - 12 - lw : cx - R0, x1 = sd === 'r' ? cx + R0 : cx + R0 + 12 + lw;
-      const free = y => y >= top && y <= bot && !boxes.some(q => x0 < q[2] + 6 && x1 > q[0] - 6 && y - R0 < q[3] + 6 && y + R0 > q[1] - 6);
-      const want = y0 + k * step + (sd === 'r' && W < 560 ? step / 2 : 0); let y = want;      // a narrow screen: the two sides sit at different heights, so their names never meet in the middle
-      if (!free(y)) { for (let dy = 8; dy < H; dy += 8) { if (free(want + dy)) { y = want + dy; break; } if (free(want - dy)) { y = want - dy; break; } } }
-      boxes.push([x0, y - R0, x1, y + R0]); b.style.transform = `translate(${cx}px,${y.toFixed(1)}px)`; }); });
   const aim = joyOn && !walking ? aimLink() : -1;           // with the joystick on: the doorway that "forward" leads to is lit
   navBtns.forEach(b => { const on = b.dataset.i != null && +b.dataset.i === aim; if (on) { if (!b.dataset.aim) b.dataset.aim = 1; } else if (b.dataset.aim) delete b.dataset.aim; });
 }
@@ -675,9 +656,11 @@ function roomText(key) {
   if (!trip) roomTitle(key);
   const links = rm.links || [], tiers = roomTiers(), pre = [], tap = TOUCH ? 'Tap to walk' : 'Click to walk';
   links.forEach(l => { const wk = walkOf(key, l.to), fo = wk && filmOf(wk); pre.push([fo ? fo.name : null, !!(fo && fo.rev), l.to]); });
-  walkEl.innerHTML = R.spots.map(s => s.room).filter(r => r !== key && P.rooms[r]).map(to => { const at = placeOf(key, to); if (!at) return '';
-    const li = links.findIndex(l => l.to === to);
-    return `<button class="go" data-to="${to}" data-x="${at.x.toFixed(4)}" data-y="${at.y}"${li >= 0 ? ` data-i="${li}"` : ''} style="display:none" aria-label="Walk to ${P.rooms[to].name}"><i></i><span>${P.rooms[to].name}</span><em>${tap}</em></button>`; }).join('');
+  const marksAt = R.spots.map(s => s.room).filter(r => r !== key && P.rooms[r]).map(to => ({ to, li: links.findIndex(l => l.to === to), ...(placeOf(key, to) || {}) })).filter(m => m.x != null);
+  const near = (a, c) => Math.min(Math.abs(a.x - c.x), 1 - Math.abs(a.x - c.x)) < .05;      // arrows that would sit in one place are set one above another, once, in the picture itself
+  marksAt.forEach((m, i) => { const grp = marksAt.filter(o => near(o, m)); if (grp.length < 2 || grp[0] !== m) return;
+    const top = Math.max(...grp.map(o => o.y)) + 9; grp.sort((a, c) => c.y - a.y).forEach((o, k) => { o.y = top - k * 13; }); });      // the column rises from the doorway, so the lowest never sits on the line of help at the bottom
+  walkEl.innerHTML = marksAt.map(m => `<button class="go" data-to="${m.to}" data-x="${m.x.toFixed(4)}" data-y="${m.y.toFixed(1)}"${m.li >= 0 ? ` data-i="${m.li}"` : ''} style="display:none" aria-label="Walk to ${P.rooms[m.to].name}"><i></i><span>${P.rooms[m.to].name}</span></button>`).join('');
   navBtns = [];
   const bk = $('#rmBack'), prev = hist[hist.length - 1];      // the way back to the room before, for a tap made by mistake
   bk.hidden = !prev; if (prev) $('span', bk).textContent = 'Back · ' + P.rooms[prev].name;
@@ -948,5 +931,5 @@ loadView(0); setView(0);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 33, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 34, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();
