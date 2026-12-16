@@ -742,10 +742,10 @@ function stepRoom(k) { const order = R.spots.map(s => s.room), i = order.indexOf
 $('#rmX').addEventListener('click', closeModal);
 $('#rmPrev').addEventListener('click', () => stepRoom(-1)); $('#rmNext').addEventListener('click', () => stepRoom(1));
 const moveTo = to => { if (walking || !S.room || to === S.room || !P.rooms[to]) return; const wk = walkOf(S.room, to); if (!wk) return;      // only through a doorway of this room
-  hist.push({ room: S.room, f: filmOf(wk) }); if (hist.length > 20) hist.shift(); goRoom(to); };
+  hist.push({ room: S.room, to, f: filmOf(wk) }); if (hist.length > 20) hist.shift(); goRoom(to); };
 /* Back, for a tap made by mistake: the walk that brought us here played backwards, so the camera returns to exactly where it stood, without turning round.
    If the visitor has since turned to face the door, the walk out through it is used instead: whichever needs the smaller turn. */
-function goBack() { if (walking || !hist.length) return; const h = hist.pop(), to = h.room; if (!P.rooms[to]) return;
+function goBack() { if (walking || !hist.length) return; const h = hist.pop(), to = h.room; if (!P.rooms[to] || h.to !== S.room) { hist = []; roomText(S.room); return; }
   const wk = walkOf(S.room, to), fo = wk && filmOf(wk), rw = h.f && { name: h.f.name, rev: !h.f.rev, from: h.f.land, land: h.f.from };
   const off = y => Math.abs(Math.atan2(Math.sin(y - Pano.cam.yaw), Math.cos(y - Pano.cam.yaw)));
   goRoom(to, false, rw && (!fo || off(rw.from) <= off(fo.from) + .35) ? rw : fo); }
@@ -782,13 +782,32 @@ document.addEventListener('keyup', e => { const k = JK[e.key]; if (k) { delete j
 /* The guided tour: every room of the home in turn, a slow look round in each. Any touch on the view stops it. */
 const tourT = $('#rmTour'); let touring = false, tourTok = 0;
 function stopTour() { if (!touring) return; touring = false; tourTok++; tourT.setAttribute('aria-pressed', false); rmView.classList.remove('touring'); }
+/* the tour: every room on the plan once, walking forward through doorways only, back through a room already seen where the home branches.
+   In each room the camera looks round calmly and ends facing the door of the next walk, so it never swings round before walking. */
+function tourRoute(start) {
+  const on = new Set(R.spots.map(s => s.room)), seen = new Set([start]), moves = [];
+  const nb = k => (P.rooms[k].links || []).map(l => l.to).filter(t => on.has(t) && walkOf(k, t)).sort((a, b) => [...on].indexOf(a) - [...on].indexOf(b));
+  const go = k => { for (const t of nb(k)) if (!seen.has(t)) { seen.add(t); moves.push(t); go(t); moves.push(k); } };
+  go(start);
+  const met = new Set([start]); let end = -1; moves.forEach((m, i) => { if (!met.has(m)) { met.add(m); end = i; } });      // no walking back once the last new room is reached
+  return moves.slice(0, end + 1);
+}
 async function tour() {
   if (touring) return stopTour(); if (walking || !S.room) return;
   touring = true; const tok = ++tourTok, live = () => tok === tourTok && S.modal === 'room'; tourT.setAttribute('aria-pressed', true); rmView.classList.add('touring');
+  hist = []; roomText(S.room);                                     // Back is about walks you made yourself
   const hint = $('#rmHint'); hint.classList.remove('off'); setTimeout(() => hint.classList.add('off'), 4200);
-  const order = R.spots.map(s => s.room), at = Math.max(0, order.indexOf(S.room)), seq = order.slice(at + 1).concat(order.slice(0, at));
   const look = async ms => { const t0 = performance.now(); let last = t0; while (performance.now() - t0 < ms) { await frame(); if (!live()) return false; const now = performance.now(); if (!walking && Pano.ok) Pano.turn(2.6e-4 * Math.min(50, now - last), 0); last = now; } return true; };
-  if (await look(3600)) for (const r of seq) { if (!live()) break; await travel(r); if (!live()) break; await wait(350); if (!(await look(4200))) break; }
+  const lookTo = async yaw => {                                    // a calm look round that ends facing yaw: about 40 degrees a second at most
+    const y0 = Pano.cam.yaw, d = Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0)), T = 2600 + Math.abs(d) * 1450, t0 = performance.now(); let done = 0;
+    while (true) { await frame(); if (!live()) return false; const u = Math.min(1, (performance.now() - t0) / T), e = u * u * (3 - 2 * u); if (Pano.ok) Pano.turn((e - done) * d, -Pano.cam.pitch * .06); done = e; if (u >= 1) break; }
+    return true; };
+  for (const r of tourRoute(S.room)) {
+    const wk = walkOf(S.room, r); if (!wk || !live()) break;
+    if (!(await lookTo(filmOf(wk).from))) break;
+    await goRoom(r); if (!live()) break; await wait(350);
+  }
+  if (live()) await look(4200);
   if (tok === tourTok) stopTour();
 }
 tourT.addEventListener('click', tour);
@@ -911,5 +930,5 @@ loadView(0); setView(0);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 37, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 38, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();

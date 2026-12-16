@@ -80,7 +80,6 @@ window.PROJECT = {
     spots: [
       { room:'ph-lounge', x:45.0, y:54.4 },
       { room:'ph-pool',   x:67.5, y:72.8 },
-      { room:'ph-dining', x:62.0, y:51.0 },
       { room:'ph-suite',  x:65.6, y:32.8 },
       { room:'ph-spa',    x:30.6, y:55.0 }
     ]
@@ -125,7 +124,7 @@ window.PROJECT = {
                links:[{to:'living', x:.52}] },
     /* the penthouse: every room is one walk from the sky lounge */
     'ph-lounge': { name:'Sky lounge',       sub:'Open to the pool terrace and the sea',  pano:'img/ph-lounge-sph.jpg', vspan:180, yaw:.5,  thumb:'img/ph-lounge-t.jpg', card:'img/ph-lounge-c.jpg', photo:'img/ph-lounge.jpg',
-               links:[{to:'ph-pool', x:.47}, {to:'ph-dining', x:.69}, {to:'ph-suite', x:.843}, {to:'ph-spa', x:.252}] },
+               links:[{to:'ph-pool', x:.47}, {to:'ph-suite', x:.843}, {to:'ph-spa', x:.252}] },      // the kitchen and dining is part of this same open room: seen from here, not a stop of its own
     'ph-pool':   { name:'Pool terrace',     sub:'An infinity pool above the bay',        pano:'img/ph-pool-sph.jpg',   vspan:180, yaw:.5,  thumb:'img/ph-pool-t.jpg',   card:'img/ph-pool-c.jpg',   photo:'img/ph-pool.jpg',
                links:[{to:'ph-lounge', x:0}] },
     'ph-dining': { name:'Kitchen & dining', sub:'A table for twelve, marble and oak',    pano:'img/ph-dining-sph.jpg', vspan:180, yaw:.5,  thumb:'img/ph-dining-t.jpg', card:'img/ph-dining-c.jpg', photo:'img/ph-dining.jpg',
