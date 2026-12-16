@@ -516,29 +516,25 @@ body.tall .spot.flip{margin:-19px -19px 0 0;flex-direction:row-reverse;padding:0
 .rmView.joyon .tourT{bottom:136px}
 .rmView.loading .tourT,.rmView.flat .tourT{display:none}
 .rmHint .hu{display:none}.rmView.touring .rmHint .hw,.rmView.touring .rmHint .ht,.rmView.touring .rmHint .hj{display:none!important}.rmView.touring .rmHint .hu{display:inline}
-/* v32: big arrows to every other room of the home, in the room from the moment it opens (the same arrows as on the doorways), whichever way the visitor looks */
-.dock{position:absolute;left:140px;right:140px;bottom:14px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;transition:opacity .2s linear}
-.dock .nv{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:16px 30px;pointer-events:none}
-.na{position:relative;display:flex;flex-direction:column;align-items:center;gap:13px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:opacity .28s linear,transform .28s var(--ease)}
-.na span{height:26px;padding:0 12px;display:flex;align-items:center;border-radius:999px;white-space:nowrap;background:rgba(12,13,15,.68);border:1px solid var(--line);font:500 9.5px/1 var(--sans);letter-spacing:.17em;text-transform:uppercase;color:#fff}
-.na i{position:relative;display:block;width:46px;height:46px;border-radius:50%;background:rgba(12,13,15,.4);border:1.5px solid rgba(255,255,255,.92);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .2s}
-.na i::before{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-3px 0 0 -6px;border-top:2px solid #fff;border-right:2px solid #fff;transform:rotate(-45deg);transition:border-color .2s}
-.na i::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(255,255,255,.5);animation:ring2 2.4s var(--ease) infinite}
-.na:hover i,.na:focus-visible i,.na:active i,.na[data-picked] i{background:var(--cream)}
-.na:hover i::before,.na:focus-visible i::before,.na:active i::before,.na[data-picked] i::before{border-color:#1a1712}
-.na.gone{opacity:0;transform:scale(.86);pointer-events:none}
-.dock small{display:block;font:600 9px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.6)}
-.rmView.walking .dock{opacity:.4}.rmView.walking .na{pointer-events:none}
-.rmView.loading .dock,.rmView.joyon .dock{opacity:0}.rmView.joyon .na{pointer-events:none}
-.rmView.flat .dock{bottom:64px}
-#room .wbar{display:none!important}
-.rmHint{top:18px;bottom:auto}
+/* v33: one arrow per room, toward where it lies; out of view, the same round arrow waits at the nearer edge and points the way to turn */
+.go.edge{width:46px;height:46px;margin:-23px 0 0 -23px;padding:0;display:grid;place-items:center;gap:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.92);background:rgba(12,13,15,.4)}
+.go.edge::after{display:block}
+.go.edge i{width:10px;height:10px;border-top:2px solid #fff;border-right:2px solid #fff;border-width:2px 2px 0 0;transform:translateX(2px) rotate(-135deg)}
+.go.edge.r i{transform:translateX(-2px) rotate(45deg)}
+.go.edge span{position:absolute;top:50%;bottom:auto;left:calc(100% + 12px);right:auto;transform:translateY(-50%);height:26px;padding:0 12px;display:flex;align-items:center;border-radius:999px;white-space:nowrap;background:rgba(12,13,15,.68);border:1px solid var(--line);font:500 9.5px/1 var(--sans);letter-spacing:.17em;text-transform:uppercase;color:#fff}
+.go.edge.r span{left:auto;right:calc(100% + 12px)}
+.go.edge:hover span,.go.edge:focus-visible span{color:#fff}
+.go.edge:hover,.go.edge:focus-visible,.go.edge:active,.go.edge[data-picked]{background:var(--cream)}
+.go.edge:hover i,.go.edge:focus-visible i,.go.edge:active i,.go.edge[data-picked] i{border-color:#1a1712}
+.dock{display:none}
+.rmBack{position:absolute;left:14px;bottom:14px;z-index:3;height:38px;padding:0 15px 0 12px;display:flex;align-items:center;gap:9px;border-radius:999px;border:1px solid var(--line);background:rgba(12,13,15,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font:500 9.5px/1 var(--sans);letter-spacing:.15em;text-transform:uppercase;cursor:pointer;touch-action:manipulation;transition:background .2s,color .2s,opacity .2s}
+.rmBack[hidden]{display:none}
+.rmBack i{width:7px;height:7px;border-left:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(45deg);margin-left:3px;transition:border-color .2s}
+.rmBack:hover,.rmBack:focus-visible,.rmBack:active{background:var(--cream);color:#1a1712}.rmBack:hover i,.rmBack:focus-visible i,.rmBack:active i{border-color:#1a1712}
+.rmView.walking .rmBack,.rmView.loading .rmBack{opacity:.4;pointer-events:none}
 @media (max-width:820px) and (orientation:portrait){
-  .dock{left:6px;right:6px;bottom:68px;gap:9px}
-  .dock .nv{gap:12px 2px}
-  .na{width:84px;flex-direction:column-reverse;gap:8px}
-  .na span{height:auto;min-height:22px;padding:4px 8px;white-space:normal;text-align:center;line-height:1.25;font-size:8.5px;letter-spacing:.1em;border-radius:11px}
-  .na i{width:40px;height:40px}
-  #room .rmHint{top:auto;bottom:14px;left:16px;transform:none;max-width:calc(100% - 140px)}
+  .go.edge{width:40px;height:40px;margin:-20px 0 0 -20px}
+  .go.edge span{font-size:8.5px;letter-spacing:.12em;padding:0 10px;height:24px}
+  .rmBack{height:36px;font-size:9px;letter-spacing:.1em;max-width:calc(100% - 130px)}
+  .rmBack span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
-.rmView:not(.touring):not(.joyon) .rmHint{display:none}      /* the line under the arrows already says how to move and look */
