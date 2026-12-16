@@ -599,7 +599,7 @@ void main() { vec3 a = look(t0, c0, s0); if (mixv > .001) a = mix(a, look(t1, c1
   return { show, walk, face, ready, sharp, fetchBig, warm, settle, rest, refit, turn, zoom, glide, stop, draw, project, cam, arrive, drift, stash, onDraw(f) { onDraw = f; }, get ok() { return ok; }, set vel(v) { vel = { yaw: clamp(v.yaw, -.05, .05), pitch: clamp(v.pitch, -.03, .03) }; }, canPitch: () => pmax(cam) > .01, get vw() { return vw; }, get vh() { return vh; } };
 })();
 
-let walking = false, filming = false, trip = false, joyOn = false, dialDeg = -1, navBtns = [], mapB = 0, walked = false, hist = [];
+let walking = false, filming = false, joyOn = false, dialDeg = -1, navBtns = [], mapB = 0, walked = false, hist = [];
 function dial() {
   const rm = P.rooms[S.room]; if (!rm || !Pano.ok) return;
   const deg = ((Math.round((Pano.cam.yaw - lon(rm.yaw)) / DEG) % 360) + 360) % 360;
@@ -612,31 +612,12 @@ function marks() {                                // every other room has one fi
   const hide = filming || !Pano.ok;
   navBtns.forEach(b => {
     const p = hide ? null : Pano.project(+b.dataset.x, +b.dataset.y);
-    if (!(p && p.x > 40 && p.x < W - 40 && p.y > 70 && p.y < H - 30)) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
+    if (!(p && p.x > 26 && p.x < W - 26 && p.y > 70 && p.y < H - 30)) { if (b.style.display !== 'none') b.style.display = 'none'; return; }
     if (b.style.display) b.style.display = ''; if (b.className !== 'go') b.className = 'go';
     b.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;
   });
   const aim = joyOn && !walking ? aimLink() : -1;           // with the joystick on: the doorway that "forward" leads to is lit
   navBtns.forEach(b => { const on = b.dataset.i != null && +b.dataset.i === aim; if (on) { if (!b.dataset.aim) b.dataset.aim = 1; } else if (b.dataset.aim) delete b.dataset.aim; });
-}
-/* Where a room lies, seen from another room of the same home. Next door: on its doorway. Further away: toward the room itself,
-   from the numbered points on the picture of the home, turned to agree with this room's own doorways. */
-const spotOf = k => R.spots.find(s => s.room === k);
-const brg = (a, b) => { const p = spotOf(a), q = spotOf(b); return Math.atan2((q.x - p.x) * 16 / 9, -(q.y - p.y) * 1.6) / DEG; };      // degrees on the picture (seen from above at a slant, so depth is stretched back)
-const cmean = arr => { let sx = 0, sy = 0; arr.forEach(d => { sx += Math.cos(d * DEG); sy += Math.sin(d * DEG); }); return { m: Math.atan2(sy, sx) / DEG, r: Math.hypot(sx, sy) / Math.max(1, arr.length) }; };
-let turnSign = null;
-function signOf() {                                // does turning right in the rooms go clockwise or the other way round on the picture of this home
-  if (turnSign && turnSign.R === R) return turnSign.s; let best = 1, br = -1;
-  for (const sg of [1, -1]) { let tot = 0, n = 0;
-    R.spots.forEach(sp => { const L = ((P.rooms[sp.room] || {}).links || []).filter(l => spotOf(l.to)); if (L.length < 2) return; tot += cmean(L.map(l => l.x * 360 - sg * brg(sp.room, l.to))).r * L.length; n += L.length; });
-    const r = n ? tot / n : 0; if (r > br) { br = r; best = sg; } }
-  turnSign = { R, s: best }; return best;
-}
-function placeOf(key, to) {
-  const L = (P.rooms[key] || {}).links || [], l = L.find(l => l.to === to); if (l) return { x: l.x, y: l.y == null ? -15 : l.y };
-  const K = L.filter(l => spotOf(l.to)); if (!K.length || !spotOf(key) || !spotOf(to)) return null;
-  const sg = signOf(), off = cmean(K.map(l => l.x * 360 - sg * brg(key, l.to))).m;
-  return { x: ((((off + sg * brg(key, to)) / 360) % 1) + 1) % 1, y: -20 };      // a little lower than a doorway: it reads as the way to go, not a way through the wall
 }
 Pano.onDraw(() => { dial(); marks(); });
 if (self.ResizeObserver) { const ro = new ResizeObserver(() => { mapB = 0; }); ro.observe(rmView); ro.observe($('#rmMap')); } else addEventListener('resize', () => { mapB = 0; });
@@ -654,17 +635,17 @@ function roomText(key, more) {
   const rm = P.rooms[key];
   S.room = key; S.log.rooms[key] = (S.log.rooms[key] || 0) + 1; save();
   if (more) return;                            // only walked through on the way to another room: the arrows, Back and the small map change once we arrive
-  if (!trip) roomTitle(key);
+  roomTitle(key);
   const links = rm.links || [], tiers = roomTiers(), pre = [], tap = TOUCH ? 'Tap to walk' : 'Click to walk';
   links.forEach(l => { const wk = walkOf(key, l.to), fo = wk && filmOf(wk); pre.push([fo ? fo.name : null, !!(fo && fo.rev), l.to]); });
-  const marksAt = R.spots.map(s => s.room).filter(r => r !== key && P.rooms[r]).map(to => ({ to, li: links.findIndex(l => l.to === to), ...(placeOf(key, to) || {}) })).filter(m => m.x != null);
+  const marksAt = links.filter(l => P.rooms[l.to]).map(l => ({ to: l.to, li: links.indexOf(l), x: l.x, y: l.y == null ? -15 : l.y }));      // an arrow only on a real doorway of this room: one tap is one straight walk through it, like a person walking; a room further on is reached the same way from the next room
   const near = (a, c) => Math.min(Math.abs(a.x - c.x), 1 - Math.abs(a.x - c.x)) < .05;      // arrows that would sit in one place are set one above another, once, in the picture itself
   marksAt.forEach((m, i) => { const grp = marksAt.filter(o => near(o, m)); if (grp.length < 2 || grp[0] !== m) return;
     const top = Math.max(...grp.map(o => o.y)) + 9; grp.sort((a, c) => c.y - a.y).forEach((o, k) => { o.y = top - k * 13; }); });      // the column rises from the doorway, so the lowest never sits on the line of help at the bottom
   walkEl.innerHTML = marksAt.map(m => `<button class="go" data-to="${m.to}" data-x="${m.x.toFixed(4)}" data-y="${m.y.toFixed(1)}"${m.li >= 0 ? ` data-i="${m.li}"` : ''} style="display:none" aria-label="Walk to ${P.rooms[m.to].name}"><i></i><span>${P.rooms[m.to].name}</span></button>`).join('');
   navBtns = [];
   const bk = $('#rmBack'), prev = hist[hist.length - 1];      // the way back to the room before, for a tap made by mistake
-  bk.hidden = !prev; if (prev) $('span', bk).textContent = 'Back · ' + P.rooms[prev].name;
+  bk.hidden = !prev; if (prev) $('span', bk).textContent = 'Back · ' + P.rooms[prev.room].name;
   miniMap(key); prewalk(key, pre, tiers);
 }
 /* The way to each next room (its filmed walk, then its picture) is fetched one room at a time, and only once this room's own picture is in:
@@ -675,26 +656,18 @@ async function prewalk(key, list, tiers) {
   await Promise.race([Promise.all([Pano.sharp(key), f ? clip(f[0], f[1], tiers) : 0]), wait(4500)]);      // the first way out arrives beside this room's sharper picture: a door tapped early is ready
   for (const [name, back, to] of list) { if (stale()) return; if (name) await clip(name, back, tiers); if (stale()) return; if (Pano.ok) await Pano.ready(to); }
 }
-/* the small map in the corner: the whole home, where you stand, and a tap on any room walks the camera there */
+/* the small map in the corner: the whole home and where you stand (the arrows on the doorways do the walking) */
 function miniMap(key) {
   const m = $('#rmMap'), im = $('img', m), pl = R.plan || [0, 0, 100, 100], w = pl[2] - pl[0], h = pl[3] - pl[1], u = homeKey || R.dayS || R.day;      // the picture of the home already on screen
   if (im.getAttribute('src') !== u) im.src = u;
   im.style.cssText = `width:${10000 / w}%;height:${10000 / h}%;left:${-pl[0] / w * 100}%;top:${-pl[1] / h * 100}%`;
   m.style.aspectRatio = `${w * R.w} / ${h * R.h}`;
-  $('.dots', m).innerHTML = R.spots.map(p => `<button data-room="${p.room}"${p.room === key ? ' class="here" aria-current="true"' : ''} style="left:${(p.x - pl[0]) / w * 100}%;top:${(p.y - pl[1]) / h * 100}%" aria-label="${p.room === key ? 'You are in' : 'Walk to'} ${P.rooms[p.room].name}" title="${P.rooms[p.room].name}"></button>`).join('');
+  $('.dots', m).innerHTML = R.spots.map(p => `<button data-room="${p.room}"${p.room === key ? ' class="here" aria-current="true"' : ''} style="left:${(p.x - pl[0]) / w * 100}%;top:${(p.y - pl[1]) / h * 100}%" aria-label="${p.room === key ? 'You are in ' : ''}${P.rooms[p.room].name}" title="${P.rooms[p.room].name}"></button>`).join('');
   let me = $('.me', m); if (!me) { me = document.createElement('i'); me.className = 'me'; m.appendChild(me); }
   const sp = R.spots.find(p => p.room === key);
   if (sp && me.dataset.room !== key) { me.style.setProperty('--mv', '0s'); me.dataset.room = key; me.style.left = (sp.x - pl[0]) / w * 100 + '%'; me.style.top = (sp.y - pl[1]) / h * 100 + '%'; }
 }
-function pathTo(a, b) {                    // the rooms to walk through from a to b, along the filmed walks
-  const W = P.walks || [], prev = { [a]: null }, q = [a];
-  while (q.length) { const x = q.shift(); if (x === b) break; for (const w of W) { const y = w.from === x ? w.to : w.to === x ? w.from : null; if (y && !(y in prev)) { prev[y] = x; q.push(y); } } }
-  if (!(b in prev)) return [b]; const p = []; for (let x = b; x !== a; x = prev[x]) p.unshift(x); return p;
-}
-async function travel(to) { if (walking || !S.room || to === S.room || !P.rooms[to]) return; const p = pathTo(S.room, to);
-  let a = S.room; for (const b of p) { const wk = walkOf(a, b); if (wk) { const fo = filmOf(wk); clip(fo.name, fo.rev, roomTiers()); } a = b; }
-  trip = p.length > 1; if (trip) headTo(to, p.length * 4.6);
-  try { for (let i = 0; i < p.length; i++) await goRoom(p[i], i < p.length - 1); } finally { trip = false; } }
+async function travel(to) { if (walking || !S.room || to === S.room || !P.rooms[to] || !walkOf(S.room, to)) return; await goRoom(to); }      // only to a room next door: never a walk through other rooms
 function flat(key) { rmView.classList.add('flat'); $('#rmFlat').src = P.rooms[key].photo; }        // no 3D drawing on this device: a still photo instead
 /* A filmed walk: a real camera move between two rooms. It starts on exactly what the viewer shows when it faces the way out,
    and ends on exactly what the viewer shows in the next room, so there is no cut. The way back is the same film played backwards. */
@@ -705,8 +678,8 @@ const roomTiers = () => [''];      // one film per walk on every screen: the fra
 const film = $('#rmFly');       // every walk plays at the calm pace it was filmed at, also each part of a walk through several rooms: played faster, the joins between the films read as cuts
 /* which film, which way round, and the two views it joins. A walk back has its own film, shot walking forward, when there is one (ret); otherwise the walk there is played backwards */
 const filmOf = wk => { const { w, back } = wk, fwd = back && w.ret; return { name: fwd ? w.ret : w.clip, rev: back && !fwd, from: lon(back ? (fwd ? w.ra : w.b) : w.a), land: lon(back ? (fwd ? w.rb : w.a) : w.b) }; };
-async function filmed(to, wk, more) {
-  const f = filmOf(wk); let url = null;
+async function filmed(to, f, more) {
+  let url = null;
   const got = clip(f.name, f.rev, roomTiers()).then(u => (url = u));
   const rate = .5;
   const prep = got.then(async u => { if (!u) return false;      // the film is made ready while the camera turns (loaded, its first frame already on the glass, unseen), so the walk starts the moment the turn ends
@@ -721,7 +694,7 @@ async function filmed(to, wk, more) {
   if (!url || !(await prep)) { rmView.classList.remove('filmwarm'); return false; }
   filming = true; rmView.classList.add('film');                  // no fade in: the film starts on the view itself (its first frame is this room's own picture)
   try { await film.play(); } catch (e) { rmView.classList.remove('film', 'filmwarm'); return false; }
-  { const o = filmOf({ w: wk.w, back: !wk.back }); clip(o.name, o.rev, roomTiers()); }        // the film of the way back through this door is fetched during the walk, so "Back" answers at once
+  clip(f.name, !f.rev, roomTiers());                             // this walk played backwards is fetched during the walk, so "Back" answers at once
   await new Promise(r => { let n = 0, done = false; const ok = () => { if (!done) { done = true; r(); } }, tick = () => { if (++n >= 4) ok(); else film.requestVideoFrameCallback(tick); };       // the film has really painted several frames over the view
     if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(tick); else setTimeout(ok, 300); setTimeout(ok, 900); });
   await wait(160);
@@ -733,12 +706,12 @@ async function filmed(to, wk, more) {
   if (!more) Pano.rest();                                        // between two films the lens keeps the films' width: no zoom out and back in at the join
   return true;
 }
-async function goRoom(to, more) {            // more: another walk follows at once, so the buttons stay away
+async function goRoom(to, more, fl) {        // more: another walk follows at once, so the buttons stay away. fl: the film to play (default: the walk through the door to that room)
   if (walking || !P.rooms[to] || to === S.room) return; walking = true; rmView.classList.add('walking'); $('#rmHint').classList.add('off'); buzz(8);
   if (!walked) { walked = true; rmView.classList.remove('fresh'); }
-  if (!trip) headTo(to);
-  const wk = Pano.ok && S.room && walkOf(S.room, to);
-  if (!(wk && await filmed(to, wk, more))) {                           // no film for this pair, or it could not be fetched: a short dip to dark, never two rooms blended
+  headTo(to, 4);
+  const wk = !fl && Pano.ok && S.room && walkOf(S.room, to); fl = fl || (wk && filmOf(wk));
+  if (!(fl && Pano.ok && await filmed(to, fl, more))) {                           // no film for this pair, or it could not be fetched: a short dip to dark, never two rooms blended
     filming = true; rmView.classList.add('dip'); await wait(190);
     if (!(Pano.ok && await Pano.show(to))) flat(to);
     rmView.classList.remove('dip');
@@ -767,9 +740,16 @@ async function closeModal() {
 function stepRoom(k) { const order = R.spots.map(s => s.room), i = order.indexOf(S.room); goRoom(order[(i + k + order.length) % order.length], null); }
 $('#rmX').addEventListener('click', closeModal);
 $('#rmPrev').addEventListener('click', () => stepRoom(-1)); $('#rmNext').addEventListener('click', () => stepRoom(1));
-const moveTo = to => { if (walking || !S.room || to === S.room || !P.rooms[to]) return; hist.push(S.room); if (hist.length > 20) hist.shift(); travel(to); };
+const moveTo = to => { if (walking || !S.room || to === S.room || !P.rooms[to]) return; const wk = walkOf(S.room, to); if (!wk) return;      // only through a doorway of this room
+  hist.push({ room: S.room, f: filmOf(wk) }); if (hist.length > 20) hist.shift(); goRoom(to); };
+/* Back, for a tap made by mistake: the walk that brought us here played backwards, so the camera returns to exactly where it stood, without turning round.
+   If the visitor has since turned to face the door, the walk out through it is used instead: whichever needs the smaller turn. */
+function goBack() { if (walking || !hist.length) return; const h = hist.pop(), to = h.room; if (!P.rooms[to]) return;
+  const wk = walkOf(S.room, to), fo = wk && filmOf(wk), rw = h.f && { name: h.f.name, rev: !h.f.rev, from: h.f.land, land: h.f.from };
+  const off = y => Math.abs(Math.atan2(Math.sin(y - Pano.cam.yaw), Math.cos(y - Pano.cam.yaw)));
+  goRoom(to, false, rw && (!fo || off(rw.from) <= off(fo.from) + .35) ? rw : fo); }
 walkEl.addEventListener('click', e => { const b = e.target.closest('.go'); if (b && !walking) { b.dataset.picked = 1; moveTo(b.dataset.to); } });
-$('#rmBack').addEventListener('click', () => { if (walking || !hist.length) return; const to = hist.pop(); travel(to); });
+$('#rmBack').addEventListener('click', goBack);
 /* The joystick (off until it is switched on): sideways turns the view, forward walks to the doorway you face, back walks the way you came. */
 const joyT = $('#rmJoyT'), joyEl = $('#rmJoy'), joyK = $('i', joyEl), jkeys = {}; let jv = { x: 0, y: 0 }, jraf = 0, jheld = 0, jdown = false, jt = 0;
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -781,7 +761,7 @@ function joyLoop() {
   if (!walking && Pano.ok && S.room) {
     if (Math.abs(x) > .18) Pano.turn(Math.sign(x) * Math.pow((Math.abs(x) - .18) / .82, 1.4) * 1.05e-3 * dt, 0);
     if (Math.abs(y) > .6 && Math.abs(x) < .55) { jheld += dt;
-      if (jheld > 220) { jheld = -350; const links = P.rooms[S.room].links || [], i = y < 0 ? aimLink() : links.findIndex(l => { const w = walkOf(S.room, l.to); return w && w.back; }); if (i >= 0) goRoom(links[i].to); } }
+      if (jheld > 220) { jheld = -350; const links = P.rooms[S.room].links || []; if (y < 0) { const i = aimLink(); if (i >= 0) moveTo(links[i].to); } else goBack(); } }
     else if (jheld > 0) jheld = 0;
   }
   if (jdown || Object.keys(jkeys).length) jraf = requestAnimationFrame(joyLoop); else jt = 0;
@@ -812,7 +792,6 @@ async function tour() {
 }
 tourT.addEventListener('click', tour);
 rmView.addEventListener('pointerdown', e => { if (touring && !e.target.closest('#rmTour')) stopTour(); }, true);
-$('#rmMap').addEventListener('click', e => { const b = e.target.closest('button'); if (b) moveTo(b.dataset.room); });
 
 /* drag to look around (one finger or the mouse), pinch or wheel to come closer */
 const pts = new Map(); let pinch = 0;
@@ -931,5 +910,5 @@ loadView(0); setView(0);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 35, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 36, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();

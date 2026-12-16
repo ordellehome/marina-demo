@@ -538,3 +538,5 @@ body.tall .spot.flip{margin:-19px -19px 0 0;flex-direction:row-reverse;padding:0
   .rmBack{height:36px;font-size:9px;letter-spacing:.1em;max-width:calc(100% - 130px)}
   .rmBack span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+/* v36: the small map only shows where you stand; the arrows on the doorways do the walking */
+.rmMap{pointer-events:none}
