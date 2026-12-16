@@ -650,9 +650,10 @@ function headTo(to, secs) {                       // setting off: the name below
   const m = $('#rmMap'), me = $('.me', m), b = $(`.dots button[data-room="${to}"]`, m);
   if (me && b) { me.style.setProperty('--mv', (secs || 2.6) + 's'); me.dataset.room = to; me.style.left = b.style.left; me.style.top = b.style.top; }
 }
-function roomText(key) {
+function roomText(key, more) {
   const rm = P.rooms[key];
   S.room = key; S.log.rooms[key] = (S.log.rooms[key] || 0) + 1; save();
+  if (more) return;                            // only walked through on the way to another room: the arrows, Back and the small map change once we arrive
   if (!trip) roomTitle(key);
   const links = rm.links || [], tiers = roomTiers(), pre = [], tap = TOUCH ? 'Tap to walk' : 'Click to walk';
   links.forEach(l => { const wk = walkOf(key, l.to), fo = wk && filmOf(wk); pre.push([fo ? fo.name : null, !!(fo && fo.rev), l.to]); });
@@ -690,10 +691,10 @@ function pathTo(a, b) {                    // the rooms to walk through from a t
   while (q.length) { const x = q.shift(); if (x === b) break; for (const w of W) { const y = w.from === x ? w.to : w.to === x ? w.from : null; if (y && !(y in prev)) { prev[y] = x; q.push(y); } } }
   if (!(b in prev)) return [b]; const p = []; for (let x = b; x !== a; x = prev[x]) p.unshift(x); return p;
 }
-async function travel(to) { if (walking || !S.room || to === S.room || !P.rooms[to]) return; const p = pathTo(S.room, to); pace = p.length >= 3 ? 1.5 : p.length === 2 ? 1.25 : 1;
+async function travel(to) { if (walking || !S.room || to === S.room || !P.rooms[to]) return; const p = pathTo(S.room, to);
   let a = S.room; for (const b of p) { const wk = walkOf(a, b); if (wk) { const fo = filmOf(wk); clip(fo.name, fo.rev, roomTiers()); } a = b; }
-  trip = p.length > 1; if (trip) headTo(to, p.length * 2.1);
-  try { for (let i = 0; i < p.length; i++) await goRoom(p[i], i < p.length - 1); } finally { pace = 1; trip = false; } }
+  trip = p.length > 1; if (trip) headTo(to, p.length * 4.6);
+  try { for (let i = 0; i < p.length; i++) await goRoom(p[i], i < p.length - 1); } finally { trip = false; } }
 function flat(key) { rmView.classList.add('flat'); $('#rmFlat').src = P.rooms[key].photo; }        // no 3D drawing on this device: a still photo instead
 /* A filmed walk: a real camera move between two rooms. It starts on exactly what the viewer shows when it faces the way out,
    and ends on exactly what the viewer shows in the next room, so there is no cut. The way back is the same film played backwards. */
@@ -701,13 +702,13 @@ const walkOf = (a, b) => { const W = P.walks || []; let w = W.find(w => w.from =
   w = W.find(w => w.from === b && w.to === a); return w ? { w, back: true } : null; };
 const slowNet = () => { const c = navigator.connection; return !!(c && (c.saveData || (c.downlink && c.downlink < 4))); };
 const roomTiers = () => [''];      // one film per walk on every screen: the framed room view is never a tall narrow slice
-const film = $('#rmFly'); let pace = 1;       // a walk through several rooms in a row is played faster; a single walk is played at the calm pace it was filmed at
+const film = $('#rmFly');       // every walk plays at the calm pace it was filmed at, also each part of a walk through several rooms: played faster, the joins between the films read as cuts
 /* which film, which way round, and the two views it joins. A walk back has its own film, shot walking forward, when there is one (ret); otherwise the walk there is played backwards */
 const filmOf = wk => { const { w, back } = wk, fwd = back && w.ret; return { name: fwd ? w.ret : w.clip, rev: back && !fwd, from: lon(back ? (fwd ? w.ra : w.b) : w.a), land: lon(back ? (fwd ? w.rb : w.a) : w.b) }; };
 async function filmed(to, wk, more) {
   const f = filmOf(wk); let url = null;
   const got = clip(f.name, f.rev, roomTiers()).then(u => (url = u));
-  const rate = pace > 1 ? 1 : .5;
+  const rate = .5;
   const prep = got.then(async u => { if (!u) return false;      // the film is made ready while the camera turns (loaded, its first frame already on the glass, unseen), so the walk starts the moment the turn ends
     if (film.dataset.u !== u) { film.dataset.u = u; film.src = u; } else { try { film.currentTime = 0; } catch (e) {} }
     if (film.readyState < 2) await new Promise(r => { const ok = () => r(); film.addEventListener('loadeddata', ok, { once: true }); setTimeout(() => { film.removeEventListener('loadeddata', ok); r(); }, 3000); });
@@ -715,7 +716,7 @@ async function filmed(to, wk, more) {
     rmView.classList.add('filmwarm'); film.defaultPlaybackRate = film.playbackRate = rate;
     try { await film.play(); await new Promise(r => film.requestVideoFrameCallback ? film.requestVideoFrameCallback(() => r()) : setTimeout(r, 40)); film.pause(); } catch (e) { rmView.classList.remove('filmwarm'); return false; }
     return true; });
-  await Promise.all([Pano.face(f.from, pace > 1), Pano.ready(to), Promise.race([prep, wait(300)])]);
+  await Promise.all([Pano.face(f.from), Pano.ready(to), Promise.race([prep, wait(300)])]);
   if (!url) { rmView.classList.add('fetching'); await Promise.race([got, wait(9000)]); rmView.classList.remove('fetching'); }   // still arriving: wait for it rather than change room any other way
   if (!url || !(await prep)) { rmView.classList.remove('filmwarm'); return false; }
   filming = true; rmView.classList.add('film');                  // no fade in: the film starts on the view itself (its first frame is this room's own picture)
@@ -725,12 +726,11 @@ async function filmed(to, wk, more) {
     if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(tick); else setTimeout(ok, 300); setTimeout(ok, 900); });
   await wait(160);
   await Pano.show(to, f.land, true);                             // only now, unseen underneath, the viewer changes to the next room
-  const bigP = more ? null : Pano.fetchBig(to);                  // and that room's full-size picture is fetched and decoded while we walk
+  const bigP = more && TOUCH ? null : Pano.fetchBig(to);         // and that room's full-size picture is fetched and decoded while we walk; on a computer also for a room only walked through, since the turn there is seen up close
   await new Promise(r => { film.onended = r; setTimeout(r, ((film.duration || 2.1) - film.currentTime) * 1000 / rate + 2600); });
-  if (!more) {                                                   // the film now stands on its last frame, which is the next room's own picture: behind it the full-size picture goes on, unseen
-    const box = await Promise.race([bigP, wait(420).then(() => null)]); Pano.settle(to, box); await frame(); await frame(); }
+  { const box = await Promise.race([bigP, wait(420).then(() => null)]); if (box || !more) { Pano.settle(to, box); await frame(); await frame(); } }   // the film now stands on its last frame, which is the next room's own picture: behind it the full-size picture goes on, unseen (a room only walked through: only if it is already here, never later in the middle of the next film)
   rmView.classList.add('filmout'); await wait(200); rmView.classList.remove('film', 'filmout', 'filmwarm'); film.onended = null; film.pause();                 // left loaded and unseen: taking a film apart at this moment cost a frame
-  Pano.rest();
+  if (!more) Pano.rest();                                        // between two films the lens keeps the films' width: no zoom out and back in at the join
   return true;
 }
 async function goRoom(to, more) {            // more: another walk follows at once, so the buttons stay away
@@ -743,7 +743,7 @@ async function goRoom(to, more) {            // more: another walk follows at on
     if (!(Pano.ok && await Pano.show(to))) flat(to);
     rmView.classList.remove('dip');
   }
-  roomText(to);
+  roomText(to, more);
   filming = false; walking = false; if (!more) rmView.classList.remove('walking'); Pano.draw();
 }
 async function openRoom(key, from) {
@@ -931,5 +931,5 @@ loadView(0); setView(0);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 34, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 35, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();
