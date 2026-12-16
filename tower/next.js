@@ -35,7 +35,8 @@ const fetchClip = url => CLIPS[url] || (CLIPS[url] = (t0 => { const ac = self.Ab
     return URL.createObjectURL(b); }).catch(() => { delete CTRL[url]; if (ac && ac.signal.aborted) { delete CLIPS[url]; return 0; } return null; }); })(performance.now()));
 /* a flight the visitor has moved away from stops arriving, so the line is free for the one they are looking at now (0 = stopped, null = could not be fetched) */
 const dropClip = name => { for (const u in CTRL) if (u.indexOf(name + '-') === 0 || u === name + '.mp4') { const a = CTRL[u]; if (a) a.abort(); } };
-const clip = (name, back, tiers = flyTiers()) => tiers.reduce((p, t) => p.then(u => u || u === 0 ? u : fetchClip(name + (back ? '_r' : '') + t + '.mp4').then(v => { if (v) TIEROF[v] = t; return v; })), Promise.resolve(null)).then(u => u || null);
+const CV = 37;                                     // films are fetched as .mp4?v=CV: raise it when a film file is replaced, so no browser keeps the old one
+const clip = (name, back, tiers = flyTiers()) => tiers.reduce((p, t) => p.then(u => u || u === 0 ? u : fetchClip(name + (back ? '_r' : '') + t + '.mp4?v=' + CV).then(v => { if (v) TIEROF[v] = t; return v; })), Promise.resolve(null)).then(u => u || null);
 
 const S = { screen: 'views', view: 0, pick: null, level: null, tod: 0, busy: false, room: null, compare: [], modal: null, panC: null,
             log: { floors: {}, entered: [], rooms: {}, lead: false } };
@@ -910,5 +911,5 @@ loadView(0); setView(0);
   const s = q.get('s'), l = +q.get('level');
   if (s === 'tower' || s === 'res') { await go('tower'); if (s === 'res') { enter(res(l) ? l : 14); if (q.get('tod')) setTod(+q.get('tod')); const rk = q.get('room'); if (rk && P.rooms[rk]) { while (S.busy) await wait(80); openRoom(rk, $(`.spot[data-room="${rk}"]`)); } } }
 });
-window.ORA = { version: 36, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
+window.ORA = { version: 37, DG, S, go, setView, setTod, layout, Pano, goRoom, openRoom, enter, changeFloor, travel, tier: () => ({ p: usesP(), tiers: flyTiers(), of: TIEROF }), get touring() { return touring; } };
 })();
